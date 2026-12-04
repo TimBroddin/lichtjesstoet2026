@@ -1,0 +1,99 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "test_tube section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      14.75,
+      0
+     ],
+     [
+      16,
+      0
+     ],
+     [
+      16,
+      15.2
+     ],
+     [
+      18.8,
+      18
+     ],
+     [
+      18.8,
+      21
+     ],
+     [
+      17.2,
+      21
+     ],
+     [
+      17.2,
+      30
+     ],
+     [
+      14.75,
+      30
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "test_tube body",
+    "body_name": "test_tube"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     17.2,
+     0,
+     28
+    ],
+    "from": [
+     17.2,
+     0,
+     30
+    ],
+    "designation": "M34.4xPh4P2",
+    "modeled": true,
+    "tip": "start",
+    "name": "test_tube screw"
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "summary": true
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/test_tube.3mf",
+    "bodies": [
+     "test_tube"
+    ],
+    "quality": "fine"
+   }
+  }
+ ]
+}

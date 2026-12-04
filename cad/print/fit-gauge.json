@@ -1,0 +1,249 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "gauge_29_5 section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      14.75,
+      0
+     ],
+     [
+      16,
+      0
+     ],
+     [
+      16,
+      8
+     ],
+     [
+      14.75,
+      8
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "gauge_29_5 body",
+    "body_name": "gauge_29_5"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "gauge_29_5"
+    ],
+    "translate": [
+     -60,
+     0,
+     0
+    ],
+    "name": "plate gauge_29_5"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "gauge_30 section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      15,
+      0
+     ],
+     [
+      16.25,
+      0
+     ],
+     [
+      16.25,
+      11
+     ],
+     [
+      15,
+      11
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "gauge_30 body",
+    "body_name": "gauge_30"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "gauge_30"
+    ],
+    "translate": [
+     -20,
+     0,
+     0
+    ],
+    "name": "plate gauge_30"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "gauge_30_5 section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      15.25,
+      0
+     ],
+     [
+      16.5,
+      0
+     ],
+     [
+      16.5,
+      14
+     ],
+     [
+      15.25,
+      14
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "gauge_30_5 body",
+    "body_name": "gauge_30_5"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "gauge_30_5"
+    ],
+    "translate": [
+     20,
+     0,
+     0
+    ],
+    "name": "plate gauge_30_5"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "gauge_31 section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      15.5,
+      0
+     ],
+     [
+      16.75,
+      0
+     ],
+     [
+      16.75,
+      17
+     ],
+     [
+      15.5,
+      17
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "gauge_31 body",
+    "body_name": "gauge_31"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "gauge_31"
+    ],
+    "translate": [
+     60,
+     0,
+     0
+    ],
+    "name": "plate gauge_31"
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "summary": true
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/fit_gauge.3mf",
+    "quality": "fine"
+   }
+  }
+ ]
+}

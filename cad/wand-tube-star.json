@@ -1,0 +1,811 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "shell_lower section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      3,
+      124.2
+     ],
+     [
+      11,
+      124.2
+     ],
+     [
+      11,
+      140
+     ],
+     [
+      12.645,
+      140
+     ],
+     [
+      12.645,
+      142.8
+     ],
+     [
+      16,
+      146.155
+     ],
+     [
+      16,
+      291.2
+     ],
+     [
+      18.8,
+      294
+     ],
+     [
+      18.8,
+      297
+     ],
+     [
+      17.2,
+      297
+     ],
+     [
+      17.2,
+      306
+     ],
+     [
+      14.75,
+      306
+     ],
+     [
+      14.75,
+      148.2
+     ],
+     [
+      3,
+      148.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "shell_lower body",
+    "body_name": "shell_lower"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     17.2,
+     0,
+     304
+    ],
+    "from": [
+     17.2,
+     0,
+     306
+    ],
+    "designation": "M34.4xPh4P2",
+    "modeled": true,
+    "tip": "start",
+    "name": "shell_lower screw"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 3.4,
+    "height": 30,
+    "base": [
+     -15,
+     6.5,
+     132
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "shell_lower cross bolt"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 9.5,
+    "width": 10,
+    "height": 25.999999999999986,
+    "center": [
+     0,
+     -1.7,
+     136.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "plug slot tall"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 15.5,
+    "width": 4,
+    "height": 25.999999999999986,
+    "center": [
+     0,
+     -1.7,
+     136.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "plug slot wide"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6,
+    "height": 25.999999999999986,
+    "base": [
+     -4.75,
+     -3.7,
+     123.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "plug slot corner -x-y"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6,
+    "height": 25.999999999999986,
+    "base": [
+     -4.75,
+     0.3,
+     123.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "plug slot corner -x+y"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6,
+    "height": 25.999999999999986,
+    "base": [
+     4.75,
+     -3.7,
+     123.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "plug slot corner +x-y"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6,
+    "height": 25.999999999999986,
+    "base": [
+     4.75,
+     0.3,
+     123.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "shell_lower"
+    ],
+    "name": "plug slot corner +x+y"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "shell_upper section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      16.418,
+      297
+     ],
+     [
+      18.8,
+      297
+     ],
+     [
+      18.8,
+      308.8
+     ],
+     [
+      16,
+      311.6
+     ],
+     [
+      16,
+      457.2
+     ],
+     [
+      18.8,
+      460
+     ],
+     [
+      18.8,
+      463
+     ],
+     [
+      17.2,
+      463
+     ],
+     [
+      17.2,
+      472
+     ],
+     [
+      14.75,
+      472
+     ],
+     [
+      14.75,
+      309.168
+     ],
+     [
+      16.418,
+      307.5
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "shell_upper body",
+    "body_name": "shell_upper"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     16.4175,
+     0,
+     299
+    ],
+    "from": [
+     16.4175,
+     0,
+     297
+    ],
+    "designation": "M35xPh4P2",
+    "modeled": true,
+    "name": "shell_upper nut"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     17.2,
+     0,
+     470
+    ],
+    "from": [
+     17.2,
+     0,
+     472
+    ],
+    "designation": "M34.4xPh4P2",
+    "modeled": true,
+    "tip": "start",
+    "name": "shell_upper screw"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "star_top section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      16.418,
+      463
+     ],
+     [
+      18.8,
+      463
+     ],
+     [
+      18.8,
+      475.3
+     ],
+     [
+      24.5,
+      481
+     ],
+     [
+      24.5,
+      482
+     ],
+     [
+      8.8,
+      482
+     ],
+     [
+      8.8,
+      481.118
+     ],
+     [
+      16.418,
+      473.5
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "star_top body",
+    "body_name": "star_top"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     16.4175,
+     0,
+     465
+    ],
+    "from": [
+     16.4175,
+     0,
+     463
+    ],
+    "designation": "M35xPh4P2",
+    "modeled": true,
+    "name": "star_top nut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "star outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      0,
+      548.434
+     ],
+     [
+      -11.462,
+      527.21
+     ],
+     [
+      -35.189,
+      522.868
+     ],
+     [
+      -18.546,
+      505.408
+     ],
+     [
+      -21.748,
+      481.5
+     ],
+     [
+      21.748,
+      481.5
+     ],
+     [
+      18.546,
+      505.408
+     ],
+     [
+      35.189,
+      522.868
+     ],
+     [
+      11.462,
+      527.21
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 20,
+    "direction": "symmetric",
+    "operation": "join",
+    "targets": [
+     "star_top"
+    ],
+    "name": "star prism"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "star cavity outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      0,
+      545.067
+     ],
+     [
+      -10.419,
+      525.774
+     ],
+     [
+      -10.419,
+      521.827
+     ],
+     [
+      -31.987,
+      521.827
+     ],
+     [
+      -16.858,
+      505.956
+     ],
+     [
+      -19.919,
+      483.1
+     ],
+     [
+      19.919,
+      483.1
+     ],
+     [
+      16.858,
+      505.956
+     ],
+     [
+      31.987,
+      521.827
+     ],
+     [
+      10.419,
+      521.827
+     ],
+     [
+      10.419,
+      525.774
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 17.6,
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "star_top"
+    ],
+    "name": "star cavity"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 24,
+    "width": 17.6,
+    "height": 9.063360190190622,
+    "center": [
+     0,
+     0,
+     479.5683199049047
+    ],
+    "operation": "cut",
+    "targets": [
+     "star_top"
+    ],
+    "name": "star light channel"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "jewel_carrier section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      8.5,
+      469.2
+     ],
+     [
+      14.55,
+      469.2
+     ],
+     [
+      14.55,
+      472
+     ],
+     [
+      16,
+      472
+     ],
+     [
+      16,
+      473.2
+     ],
+     [
+      11.725,
+      473.2
+     ],
+     [
+      11.725,
+      470.4
+     ],
+     [
+      8.5,
+      470.4
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "jewel_carrier body",
+    "body_name": "jewel_carrier"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "ref_led_matrix section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      12.732,
+      148.2
+     ],
+     [
+      14.432,
+      148.2
+     ],
+     [
+      14.432,
+      468.2
+     ],
+     [
+      12.732,
+      468.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "ref_led_matrix body",
+    "body_name": "ref_led_matrix"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 22.95,
+    "height": 3.2,
+    "base": [
+     0,
+     0,
+     470.4
+    ],
+    "operation": "new",
+    "name": "ref_led_jewel disc",
+    "body_name": "ref_led_jewel"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "shell_lower",
+     "shell_upper"
+    ],
+    "color": "#bfeee8",
+    "opacity": 0.35
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "star_top"
+    ],
+    "color": "#f5c04a",
+    "opacity": 0.45
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "jewel_carrier"
+    ],
+    "color": "#f2f2f2"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "ref_led_matrix"
+    ],
+    "color": "#2b2b2b"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "ref_led_jewel"
+    ],
+    "color": "#111111"
+   }
+  },
+  {
+   "command": "component.from_bodies",
+   "params": {
+    "bodies": [
+     "shell_lower",
+     "shell_upper",
+     "star_top",
+     "jewel_carrier",
+     "ref_led_matrix",
+     "ref_led_jewel"
+    ]
+   }
+  },
+  {
+   "command": "file.insert_step",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/handle-base.step",
+    "name": "base"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "handle",
+     "battery_door",
+     "end_cap",
+     "usb_carrier"
+    ],
+    "color": "#4a4f57"
+   }
+  }
+ ]
+}

@@ -1,0 +1,444 @@
+# LED wands for the light parade — design
+
+Date: 2026-12-01
+Status: approved by Tim on 4 December 2026
+
+Items marked **(call)** were decided by Claude; Tim accepted them with the
+document as a whole. Everything else is what Tim said or chose.
+
+## Intent
+
+Tim makes something for the light parade every year. This year it is three
+LED "magic wands", one for each of his three daughters. Each wand is an 8×32
+LED panel rolled into a tube about 30 cm long. The wands should feel alive:
+they respond to how they are moved and to each other.
+
+Previous years ran WLED. This year the firmware is custom, written from
+scratch, because writing code is cheap now and custom firmware allows the
+motion and wand-to-wand behaviour WLED does not offer.
+
+## Goals
+
+- Three identical wands running identical firmware.
+- A button on each wand switches between effects.
+- The accelerometer makes effects respond to tilt, shaking and flicks.
+- The wands talk over ESP-NOW: they stay in step, and something one girl does
+  shows up on her sisters' wands.
+- A wand runs for a whole parade on one cell, and a spare cell can be swapped
+  in.
+- Optional, last in line: a parent's remote that shows the state of each wand
+  and can control them (Tim, 3 December: "controlling would be nice if
+  possible"). See "The remote".
+
+## Non-goals
+
+- No Wi-Fi network, web page, phone app or over-the-air update.
+- No WLED compatibility.
+- No microphone and no reaction to sound. Tim dropped it on 2 December: the
+  parade is so loud that it would probably make no visible difference.
+- No support for other LED layouts than the 8×32 panel (the mapping is
+  configurable, see below, but only this panel is tested).
+
+## Anti-goals
+
+These would make the wands a failure even if everything technically works.
+
+- **A wand that needs its sisters.** A wand that is alone or out of radio
+  range must still be fully fun by itself. **(call)**
+- **Effects that need explaining.** A child should get a good result by
+  waving it around, with no gestures to learn. **(call)**
+- **Uncomfortable light.** No whole-wand flashing faster than 3 times per
+  second (photosensitivity, and it is unpleasant in a crowd), and no
+  brightness that dazzles a child holding it at arm's length. **(call)**
+- **A damaged cell.** The cells are unprotected, so the firmware must stop
+  drawing power before a cell is over-discharged. **(call)**
+
+## Constraints
+
+- **Board:** LilyGO TTGO T-Energy (also sold as T18, V3.0), ESP32-WROVER-B,
+  4 MB flash, 8 MB PSRAM, one 18650 holder, micro-USB charging and a power
+  switch. Read from the V3.0 schematic:
+  - GPIO16 and GPIO17 are used by the PSRAM and are not available.
+  - GPIO35 reads the battery through a 100 k / 100 k divider.
+  - GPIO0 is the on-board BOOT button; GPIO5 drives the on-board blue LED.
+  - GPIO26 also carries a net named POWER_ON that leads to an unpopulated
+    part. Avoid it unless checked on a real board.
+  - Schematic: https://github.com/LilyGO/LILYGO-T-Energy/blob/master/t18_v3.0.pdf
+- **Cells:** flat-top, unprotected 18650. One in the wand, one spare.
+  The schematic shows a 2 A fuse on the cell but no battery protection chip.
+- **Panel:** 8×32 flexible addressable LED panel, 256 LEDs, rolled around its
+  long axis: 8 LEDs around the tube, 32 along it. Assumed to be WS2812B with
+  the usual column-by-column zigzag wiring. **(call — Tim has the panels;
+  exact type and wiring not yet confirmed)**
+- **Power:** the panel is fed from the board's "5V" header pin, as Tim did in
+  previous years. On this board the pin is fed by a TP5400 chip that both
+  charges the cell and boosts it to 5 V. The boost output passes through the
+  power switch and a diode, so the pin sits at roughly 4.6–4.7 V on battery.
+  - The TP5400's boost is rated 5 V / 1 A, and the ESP32 runs from the same
+    rail. The panel is therefore limited to **700 mA** in firmware, idle
+    current included. **(call)**
+  - Expected runtime on a 3000 mAh cell: roughly 2 hours flat out at the cap,
+    3–4 hours with typical effects. This is an estimate, not a measurement.
+  - Fallback if 700 mA proves too dim: feed the panel straight from the cell
+    (3.7–4.2 V, about 2 A available). That needs its own switch and a way to
+    cut the panel off at low voltage, so it is not part of this design.
+- **Deep-discharge backstop:** when the firmware goes dark the panel still
+  draws idle current (roughly 0.1–0.25 A for 256 LEDs), so firmware alone
+  cannot protect the cell. One secondary source says the TP5400 stops
+  boosting below about 3 V, which would cut power to the panel and the ESP32
+  together. This is unconfirmed and must be checked on the first board (see
+  "To verify").
+- **Star:** a star sits on the tip of the wand, lit from below by a 7-LED
+  NeoPixel Jewel (Adafruit 2859, 23 mm, RGBW, natural white) that Tim chose.
+  It lies flat on top of the shaft with its LEDs facing up into the hollow
+  star, and is wired to the output end of the panel, which is at the tip.
+  - The Jewel's LEDs take four bytes each (red, green, blue, white); the
+    panel's take three. Both are on one data line, so the firmware must send
+    256 three-byte pixels followed by 7 four-byte pixels. The colour order of
+    the Jewel has to be confirmed on the hardware.
+  - The Jewel's current counts toward the 700 mA cap.
+- **Sensor (added to the board):** MPU-6050 accelerometer/gyro module on
+  I2C.
+- **Button:** a plain 16 mm momentary pushbutton without a light (Tim's
+  choice on 2 December, replacing the LED buttons he has). Metal, two solder
+  pins, normally open, fits a 16 mm hole in a wall of at most 6 mm. With no
+  light in the button, status is shown on the wand itself (see "Status").
+- **Deadline:** the parade date is not known yet. It is 1 December and these
+  parades are usually in December, so assume time is short.
+
+## Approaches
+
+### Hardware
+
+1. **M5Stack StickS3 plus a USB power bank.** Accelerometer and buttons
+   built in, no soldering of sensors. But no M5Stack battery,
+   built-in or add-on, can power the panel (the best is 300–380 mA at 5 V),
+   so the power bank is a separate item on a cable.
+2. **A bigger M5Stack (Core2, CoreS3, Fire, PowerHub).** Still too little
+   current or capacity for the panel (500 mAh cells), bulky, mostly
+   touch-only controls. The PowerHub can nearly power the panel but has no
+   sensors and weighs 175 g.
+3. **LilyGO T-Energy with an 18650 on board.** One self-contained unit, a
+   swappable cell, and a setup Tim has built before. Costs one small sensor
+   board and a button to solder per wand, and the panel is limited to about
+   700 mA by the board's 5 V converter.
+
+**Chosen: 3.** Tim wanted a pluggable battery on the board and has used this
+family of boards in previous years. The older T-Energy is picked over the
+T-Energy S3 because it is in stock locally. Tim confirmed this again on
+2 December after seeing option 1 worked out: he would rather solder.
+
+### Firmware
+
+1. **WLED with custom usermods.** Rejected by Tim: he wants his own firmware.
+2. **ESP-IDF from scratch.** Full control, but more code for the same result.
+3. **PlatformIO + Arduino framework + FastLED.** Mature LED driver with a
+   built-in power limiter, ESP-NOW and I2S available, quick to iterate.
+
+**Chosen: 3. (call)**
+
+## Design
+
+### How a wand behaves
+
+**Starting up.** Switch on and the wand lights within about a second, in the
+effect and mode it was last in. If other wands are already running, it joins
+them within about a second.
+
+**The button.**
+
+- Short press: next effect. In "together" mode all wands follow.
+- Long press (about 0.8 s): switch this wand between "together" and "solo".
+  Solo is the "not in sync" mode the girls asked for on 3 December. A solo
+  wand ignores effect changes from the others and does not send its own, and
+  it runs on its own clock, so it is out of step even when it happens to show
+  the same effect **(call)**. It still shows and sends flick pulses (below).
+- Hold the button while switching on: choose this wand's own colour. The wand
+  steps through a palette of colours once per second; releasing the button
+  saves the one showing. **(call)**
+
+**Status.** The button has no light, so the wand shows its own state.
+**(call)**
+
+- Changing mode: the panel shows a one-second sign. Together: three bands
+  that merge into one. Solo: one band that shrinks to a dot.
+- Solo mode, afterwards: nothing permanent. A solo wand is recognisable
+  because it no longer follows the others.
+- Battery low: the star blinks red once per second.
+
+**Own colour.** Each girl has her own colour, stored on her wand. It is used
+for her flick pulses and as the accent in some effects. Default before one is
+chosen: derived from the board's hardware address, so three fresh wands are
+likely to differ.
+
+**Together.** Wands in together mode share the current effect and a common
+clock, so animations run in step. Some effects use the clock plus the wand's
+position in the group to pass a pattern from wand to wand.
+
+**Reacting.** A flick of the wrist sends a bright pulse from the handle to the
+tip in that wand's colour. Every other wand in range then shows the same pulse
+in the sender's colour, layered on top of whatever it is doing. This works in
+every effect and in both modes.
+
+**Motion.** The wand knows which end points up, how much it is being shaken,
+and when it is flicked.
+
+**Effects (first set).** **(call — the list is a starting point; adding or
+swapping effects must be cheap)**
+
+1. **Rainbow spiral.** A rainbow winds around the tube. Tilt changes its
+   speed and direction.
+2. **Fire.** Flames rise toward whichever end is up.
+3. **Liquid light.** Light pools at the low end and sloshes when the wand is
+   moved.
+4. **Sparkle.** Dark and calm when still; shaking fills it with glitter in the
+   wand's own colour.
+5. **Pass it on.** A wave of colour travels up one wand, then the next, then
+   the next, using the shared clock. Alone, it just loops on the one wand.
+
+**The star.** The star glows in the wand's own colour and flashes when a
+flick pulse reaches the tip. Effects fill the 8×32 frame only; the star is
+driven separately from the wand's colour and pulse arrivals, so no effect
+needs to know about it. **(call)**
+
+**Battery.** As the cell runs down the wand dims, then the star blinks red,
+then the panel goes dark with only one LED of the star blinking dim red, as
+the signal to switch off and swap the cell. Suggested thresholds: dim below
+3.4 V, warn below 3.3 V, dark at 3.2 V, measured with the panel briefly dark
+so the reading is not pulled down by the load. **(call)** The dark state does
+not by itself protect the cell; see "Deep-discharge backstop" above.
+
+**Mounting convention.** All three wands are built the same way so the
+firmware needs no per-wand calibration: the panel's data-input end is at the
+handle, and the MPU-6050 is fixed flat inside the handle with its X arrow
+pointing toward the tip. The axis mapping is a constant in one config file.
+**(call)**
+
+### If time runs short
+
+The work is ordered so that whatever is finished on parade day is a complete
+wand. Each step leaves three working wands. **(call)**
+
+1. Panel, button, effects and battery handling on one wand.
+2. Motion.
+3. Wand-to-wand: shared effect and clock, then flick pulses.
+4. The remote. Dropped without loss if time runs out.
+
+### How the wands talk
+
+- ESP-NOW broadcast on one fixed Wi-Fi channel. No pairing, no stored
+  addresses, no leader. Any number of wands can take part; three is what gets
+  tested.
+- Each message carries a marker and a protocol version so stray traffic and
+  future versions are ignored.
+- **Heartbeat**, about twice a second from every wand, in both modes: its
+  mode, clock, current effect, a change counter and its battery level. Wands
+  in together mode take the clock and effect only from heartbeats of other
+  wands in together mode. A solo wand's heartbeat exists for the remote.
+  **(call)**
+  - Clock: a wand that hears a clock ahead of its own jumps forward to it.
+    Clocks only move forward, so the group converges on the fastest one.
+  - Effect: the change with the highest counter wins; ties are broken by
+    hardware address. A wand that switches on late adopts the group's effect
+    from the first heartbeat it hears.
+- **Effect change**: sent immediately on a button press (and repeated in the
+  heartbeat, so a lost packet heals itself).
+- **Flick pulse**: sent a few times in quick succession with an id, so a lost
+  packet does not lose the pulse and duplicates are shown once.
+- A wand that hears nothing carries on by itself and rejoins when it hears the
+  others again.
+
+### The remote
+
+Optional and built last. The wands never depend on it: with the remote off,
+out of range or never built, they behave exactly as described above.
+
+- **Hardware:** a board Tim already has: WeMos ESP8266 (ESP-WROOM-02) with an
+  18650 holder, a 0.96 inch 128×64 monochrome OLED, a 5-way joystick, a power
+  switch and micro-USB charging. Nothing to solder. Found on the board on
+  4 December with the test in `spikes/espnow`: ESP8266EX with 4 MB of
+  flash behind a CP2102; the OLED answers at 0x3C with data on GPIO 5 and
+  clock on GPIO 4; the joystick gives up on GPIO 12, down on 13, left on 0
+  and press on 14, each low when pushed. "Right" does nothing: it showed
+  on no digital pin (0, 2, 3, 12 to 16), not on the analogue pin, and did
+  not restart the board. The remote therefore has four inputs. Left is the pin the chip
+  reads at power-on, so holding left while switching on stops it starting.
+- **What it shows:** one line per wand: name, effect, together or solo,
+  battery level, and seconds since it was last heard. A wand not heard for
+  10 seconds is marked as out of range. **(call)**
+- **Names:** the screen has no colour, so wands are shown by name. The names
+  are a table of hardware address → name in the remote's config file, filled
+  in once the wands exist. An unknown wand shows the end of its address.
+  **(call)**
+- **What it controls:** **(call — a starting list)**
+  - Next effect, for all wands or for one chosen wand.
+  - Brightness for all wands: normal, dim or dark.
+  - "Everyone together": puts all wands in together mode.
+- **Commands and solo:** a command from the remote also applies to a wand in
+  solo mode. Solo shuts out the sisters, not the parent. **(call)**
+- **How commands travel:** like flick pulses: broadcast, sent a few times
+  with an id, and carrying the address of the target wand or "all". The
+  remote repeats its brightness setting about once a second, so a wand that
+  is switched on later follows. A wand keeps the last brightness it was told
+  until it is switched off; after switching on it is at normal brightness
+  until it hears the remote.
+- **Case:** a printed tray and lid, 115 × 36 × 30 mm, with no screws (Tim,
+  3 December). The first print was about 1 mm too short for the board; the
+  pocket is now 104.1 mm long for the 103.5 mm Tim measured. In the second
+  print the board fitted and the screen lined up, but the joystick sat a
+  little too far from the screen, the USB socket sat against the far edge
+  of its notch, and the lid was very hard to open. The third version
+  rescales the positions along the board (they were taken from photos when
+  the board was thought to be 102 mm long), which moves the joystick hole
+  0.45 mm, the USB notch 1.2 mm and the switch notch 1.3 mm away from the
+  screen. It also loosens the lid: 0.2 mm of spring instead of 0.3, 8 mm
+  beads instead of 12, 0.05 mm more gap around the rim, and a coin slot
+  2.6 mm high (the first was 1.5, too thin for any euro coin). The lid is
+  a cap that goes over the upper part of the tray wall and clicks shut on
+  four beads; the slot at the screen end takes a coin to lever it off. It
+  has openings for the screen, joystick, USB socket and power switch and a
+  hole for a lanyard. Drawn in `cad/`: `build-remote-case.ts` regenerates
+  `remote-case.sc` and the part files, `build-bambu.ts remote` writes
+  `print/remote-case-x1c.3mf`. The third version has not been printed. Its
+  lid is drawn to go on the second printed tray as well, so the lid can be
+  reprinted alone first. Plate 2 of the same file holds three joystick
+  caps (Tim, 3 December): a 10.5 mm disc on a shaft that pushes onto the
+  joystick stem from outside. The first caps were wrong: they were drawn
+  for a round 3.2 mm stem guessed from the photos. The stem ends in a
+  square on a round collar and stays below the lid's surface (Tim's photo
+  of 4 December). Tim read the square as 1.1 mm wide and about 1 mm high;
+  measured in his photo against the lid's 9.5 mm hole it is about 2.0 mm
+  wide. The caps now have a square socket 1.3 mm deep, in four widths: 1.3
+  (for Tim's reading) and 2.1, 2.25 and 2.4 mm (for the photo's), marked
+  with 1 to 4 dimples under the disc. Not printed yet.
+- **Firmware:** a second, small program in the same project, sharing the
+  message code with the wands.
+- **Radio, tested 4 December:** the WeMos and a T-Energy hear each other's
+  ESP-NOW broadcasts in both directions (`spikes/espnow`). Over 13 seconds
+  on the desk every message arrived both ways, at about -54 dBm. Settings
+  that worked, to be kept in the firmware: channel 1, both boards in
+  station mode with Wi-Fi sleep off, unencrypted broadcast to
+  FF:FF:FF:FF:FF:FF, the ESP8266 in the "combo" role, the ESP32 on Arduino
+  core 3.2.0 (ESP-NOW version 2). The access-point variant of the test was
+  not needed. Range was not tested.
+  The wands do not change either way.
+
+### Wiring per wand
+
+| From | To |
+|---|---|
+| Panel 5V (input plug, handle end) | Board "5V" pin |
+| Panel GND (input plug) | Board GND |
+| Panel DIN (input plug) | GPIO 27, through a 330–470 Ω resistor |
+| Panel output plug (tip end): 5V, GND, DOUT | Jewel PWR, GND, IN |
+| MPU-6050 VCC, GND, SDA, SCL | 3V3, GND, GPIO 21, GPIO 22 |
+| Button, two pins | GPIO 33 and GND (internal pull-up) |
+
+The GPIO numbers are a proposal **(call)**. All four are on the board's
+headers according to LilyGO's pinout picture (`T18v3.0.jpg` in the same
+repository as the schematic). The board has one 5V pin, one 3V3 pin and
+three GND pins, so each of the three ground wires gets its own pin. The panel also has a loose red/black power
+pair; it stays unconnected, with its ends insulated.
+
+No capacitor across the panel's power pads: Tim's earlier builds on this
+kind of board ran without one. If a wand resets on bright flashes, adding a
+470–1000 µF capacitor there is the first thing to try.
+
+With the panel at about 4.6–4.7 V, the ESP32's 3.3 V data signal is right at
+the edge of what the LEDs officially accept. It worked for Tim in previous
+years on this kind of board. If the first wand flickers or shows wrong
+colours, add a level shifter (for example a 74AHCT125) on the data line.
+
+### Structure of the code
+
+The firmware is split so that everything that can be wrong in an interesting
+way is plain logic with no hardware in it, and can be tested on a computer.
+
+- **Hardware-free logic (unit-tested on the host):**
+  - Panel mapping: (around, along) → LED index, with settings for zigzag
+    wiring and which corner is first.
+  - Button gestures: short press, long press, held at power-on.
+  - Motion: up/down direction, shake amount, flick detection from raw
+    accelerometer/gyro samples.
+  - Sync: the clock and effect-change rules, message encode/decode, pulse
+    de-duplication.
+  - Battery: voltage → normal / dim / warn / sleep, with hysteresis.
+  - Effects: each effect is a function of (time, motion, own colour,
+    wand count/position) that fills an 8×32 frame. No effect touches hardware.
+- **Thin hardware layer:** LED output, I2C sensor read,
+  ESP-NOW send/receive, button pin, battery reading, saved settings.
+- **Main loop:** read inputs → update sync → render the current effect → add
+  the pulse overlay → apply the power cap → show. Target 60 frames
+  per second.
+
+## Left to the builder
+
+- Changing the GPIO assignments if the board requires it, within the
+  constraints above (avoid 16, 17, 26, 35, the boot-strapping pins, and the
+  input-only pins for outputs).
+- Which accelerometer library to use, or none.
+- Message layout and the Wi-Fi channel.
+- Thresholds for flick, shake and long press, to be tuned on a real
+  wand.
+- The colour palette.
+- Project layout and PlatformIO environment names. A `native` environment for
+  host tests is expected.
+
+## To verify on the first board
+
+- The "5V" pin on battery measures about 4.6–4.7 V and the panel lights from
+  it without flicker.
+- The panel's LED type, colour order and wiring pattern.
+- The board stays cool and the voltage holds with the panel at the 700 mA
+  cap.
+- Run one cell down under supervision and note the cell voltage at which the
+  board cuts out. If it does not cut out by about 2.8 V, the wands need a
+  hardware cut-off or protected cells before they go to the parade.
+- Before building the remote: one T-Energy broadcasts a message every second,
+  and the WeMos board shows what it hears and sends one back. This settles
+  the radio in both directions. Done on 4 December: the radio works both
+  ways, and the OLED and joystick pins are known (see the remote's
+  section).
+- The depth of the 16 mm button behind its mounting hole, before the handle
+  is designed. The product page gives 15 mm overall and no drawing; about
+  13 mm behind the wall is an estimate.
+
+## Physical build
+
+Tim designs and prints the wand. What he has decided:
+
+- A square handle holds the board, cell, sensor and button, with a cap at
+  the bottom.
+- The LED shaft is clear PETG in two halves that screw together mid-shaft,
+  with no separate ring. The bottom half stays on the handle. A darker band
+  at the thread is accepted.
+- Assembly: roll the panel, slide it into the bottom half, put the top half
+  over it and screw the halves together.
+- A star screws onto the top of the upper half. The star and its nut are one
+  printed piece, so nothing is glued.
+- The shaft's bore is 29.5 mm (32 mm outside), down from 32.5 mm, because the
+  first print left a seam gap in the rolled panel. Tim tried the fit gauge on
+  2 December: the 29.5 mm ring fits and leaves a 2 mm seam gap, which he
+  accepts.
+
+What follows from that for the electronics:
+
+- The panel's input end is at the handle; its wires go straight down into
+  the handle and never twist.
+- The lower shaft half joins the handle with a 22 mm root plug, 15.8 mm long,
+  locked by one M3 cross bolt. The root has a 15.5 × 10 mm slot, moved 1.7 mm
+  away from the bolt, so the panel's input lead goes through with its JST-SM
+  plug still on and is plugged in inside the handle. The reworked handle
+  keeps this socket (22.5 mm bore, 16 mm deep, bolt 8 mm below the handle's
+  top face and 6.5 mm off-centre) and needs an opening of at least the same
+  size below it.
+- The upper shaft half rotates during assembly while the panel does not, so
+  the panel is banded or rolled on a core to stop it being dragged round.
+- The Jewel sits in a printed carrier that rests on the shaft's top rim, so it
+  stays with the shaft. No wires enter the star top, which screws on and off
+  freely.
+- A CAD model of the shaft halves, star top and Jewel carrier is in `cad/`
+  (`build-wand.ts` regenerates `wand-tube-star.sc`).
+- The button sits above the board where there is depth for it.
+
+The printed parts themselves are outside this document.

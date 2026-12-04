@@ -1,0 +1,1150 @@
+{
+ "commands": [
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 114.9,
+    "width": 36.2,
+    "height": 19.2,
+    "center": [
+     57.45,
+     18.1,
+     9.6
+    ],
+    "name": "tray block",
+    "operation": "new",
+    "body_name": "remote_tray"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      0,
+      0,
+      9.6
+     ],
+     [
+      114.9,
+      0,
+      9.6
+     ],
+     [
+      0,
+      36.2,
+      9.6
+     ],
+     [
+      114.9,
+      36.2,
+      9.6
+     ]
+    ],
+    "radius": 3.5,
+    "body": "remote_tray",
+    "name": "tray corners"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      57.45,
+      0,
+      0
+     ]
+    ],
+    "distance": 1,
+    "body": "remote_tray",
+    "name": "tray bed edge"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 111.7,
+    "width": 33,
+    "height": 9.7,
+    "center": [
+     57.45,
+     18.1,
+     23.55
+    ],
+    "name": "tray rim block",
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      1.6,
+      1.6,
+      23.8
+     ],
+     [
+      113.3,
+      1.6,
+      23.8
+     ],
+     [
+      1.6,
+      34.6,
+      23.8
+     ],
+     [
+      113.3,
+      34.6,
+      23.8
+     ]
+    ],
+    "radius": 1.9,
+    "body": "remote_tray",
+    "name": "tray rim corners"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      57.45,
+      1.6,
+      28.400000000000002
+     ]
+    ],
+    "distance": 0.4,
+    "body": "remote_tray",
+    "name": "tray rim lead-in"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 104.1,
+    "width": 30.6,
+    "height": 27.8,
+    "center": [
+     60.05,
+     18.1,
+     15.5
+    ],
+    "name": "tray pocket",
+    "operation": "cut",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 72,
+    "width": 3.8,
+    "height": 21.5,
+    "center": [
+     48.3,
+     4.2,
+     11.85
+    ],
+    "name": "tray rib header side",
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 12.8,
+    "width": 2.1,
+    "height": 21.5,
+    "center": [
+     13.9,
+     32.85,
+     11.85
+    ],
+    "name": "tray rib usb side a",
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 44,
+    "width": 2.1,
+    "height": 21.5,
+    "center": [
+     62.3,
+     32.85,
+     11.85
+    ],
+    "name": "tray rib usb side b",
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 16.3,
+    "width": 7.8,
+    "height": 21.5,
+    "center": [
+     104.45,
+     30,
+     11.85
+    ],
+    "name": "tray shelf screen end",
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 12.5,
+    "width": 3,
+    "height": 7.8,
+    "center": [
+     31.841,
+     34.8,
+     25.5
+    ],
+    "name": "tray usb notch",
+    "operation": "cut",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 13,
+    "width": 3,
+    "height": 5.2,
+    "center": [
+     19.665,
+     1.4,
+     26.8
+    ],
+    "name": "tray switch notch",
+    "operation": "cut",
+    "targets": [
+     "remote_tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 8,
+    "base": [
+     44.3,
+     2,
+     26.2
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ],
+    "name": "tray bead header side 36"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 8,
+    "base": [
+     86.3,
+     2,
+     26.2
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ],
+    "name": "tray bead header side 78"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 8,
+    "base": [
+     44.3,
+     34.2,
+     26.2
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ],
+    "name": "tray bead usb side 36"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 8,
+    "base": [
+     86.3,
+     34.2,
+     26.2
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "remote_tray"
+    ],
+    "name": "tray bead usb side 78"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "offset": -1,
+    "name": "tray lanyard sketch"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     4,
+     -8
+    ],
+    "diameter": 4
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 38.2,
+    "operation": "cut",
+    "targets": [
+     "remote_tray"
+    ],
+    "name": "tray lanyard hole"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 114.9,
+    "width": 36.2,
+    "height": 11.1,
+    "center": [
+     57.45,
+     18.1,
+     24.75
+    ],
+    "name": "lid block",
+    "operation": "new",
+    "body_name": "remote_lid"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      0,
+      0,
+      24.75
+     ],
+     [
+      114.9,
+      0,
+      24.75
+     ],
+     [
+      0,
+      36.2,
+      24.75
+     ],
+     [
+      114.9,
+      36.2,
+      24.75
+     ]
+    ],
+    "radius": 3.5,
+    "body": "remote_lid",
+    "name": "lid corners"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      57.45,
+      0,
+      30.300000000000004
+     ]
+    ],
+    "distance": 1,
+    "body": "remote_lid",
+    "name": "lid bed edge"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 112.1,
+    "width": 29.2,
+    "height": 10.5,
+    "center": [
+     57.45,
+     18.1,
+     23.45
+    ],
+    "name": "lid cavity long",
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 107.9,
+    "width": 33.4,
+    "height": 10.5,
+    "center": [
+     57.45,
+     18.1,
+     23.45
+    ],
+    "name": "lid cavity wide",
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 4.2,
+    "height": 10.5,
+    "base": [
+     3.5,
+     3.5,
+     18.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid cavity corner 3.5 3.5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 4.2,
+    "height": 10.5,
+    "base": [
+     111.4,
+     3.5,
+     18.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid cavity corner 111.4 3.5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 4.2,
+    "height": 10.5,
+    "base": [
+     3.5,
+     32.7,
+     18.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid cavity corner 3.5 32.7"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 4.2,
+    "height": 10.5,
+    "base": [
+     111.4,
+     32.7,
+     18.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid cavity corner 111.4 32.7"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      57.45,
+      1.4000000000000001,
+      19.200000000000003
+     ]
+    ],
+    "distance": 0.4,
+    "body": "remote_lid",
+    "name": "lid skirt lead-in"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 4,
+    "width": 4,
+    "height": 4.85,
+    "center": [
+     10.3,
+     31.1,
+     26.775
+    ],
+    "name": "lid pad usb end usb side",
+    "operation": "join",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 4,
+    "width": 4,
+    "height": 4.85,
+    "center": [
+     10.3,
+     5.1,
+     26.775
+    ],
+    "name": "lid pad usb end header side",
+    "operation": "join",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 3.5,
+    "width": 4,
+    "height": 4.85,
+    "center": [
+     110.05,
+     31.1,
+     26.775
+    ],
+    "name": "lid pad screen end usb side",
+    "operation": "join",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 3.5,
+    "width": 4,
+    "height": 4.85,
+    "center": [
+     110.05,
+     5.1,
+     26.775
+    ],
+    "name": "lid pad screen end header side",
+    "operation": "join",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 22.7,
+    "width": 12.5,
+    "height": 3.6,
+    "center": [
+     98.45,
+     20.05,
+     29.5
+    ],
+    "name": "lid screen window",
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 9.5,
+    "height": 3.6,
+    "base": [
+     80.851,
+     24.3,
+     27.700000000000003
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid joystick hole"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      76.101,
+      24.3,
+      30.300000000000004
+     ]
+    ],
+    "distance": 0.6,
+    "body": "remote_lid",
+    "name": "lid joystick hole bevel"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 12.5,
+    "width": 1.6,
+    "height": 10.5,
+    "center": [
+     31.841,
+     35.5,
+     23.45
+    ],
+    "name": "lid usb notch",
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 13,
+    "width": 1.6,
+    "height": 9.5,
+    "center": [
+     19.665,
+     0.7,
+     22.95
+    ],
+    "name": "lid switch notch",
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.8,
+    "height": 14,
+    "base": [
+     41.3,
+     2,
+     26.25
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid groove header side 36"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.8,
+    "height": 14,
+    "base": [
+     83.3,
+     2,
+     26.25
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid groove header side 78"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.8,
+    "height": 14,
+    "base": [
+     41.3,
+     34.2,
+     26.25
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid groove usb side 36"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.8,
+    "height": 14,
+    "base": [
+     83.3,
+     34.2,
+     26.25
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ],
+    "name": "lid groove usb side 78"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.6,
+    "width": 14,
+    "height": 3.6,
+    "center": [
+     114.2,
+     18.1,
+     20
+    ],
+    "name": "lid pry slot",
+    "operation": "cut",
+    "targets": [
+     "remote_lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 103.5,
+    "width": 30,
+    "height": 1.6,
+    "center": [
+     60.05,
+     18.1,
+     23.4
+    ],
+    "name": "ref board",
+    "operation": "new",
+    "body_name": "ref_remote_board"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 79,
+    "width": 22,
+    "height": 20.2,
+    "center": [
+     48.8,
+     19.6,
+     12.7
+    ],
+    "name": "ref cell holder",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 26.3,
+    "width": 19.3,
+    "height": 2.2,
+    "center": [
+     98.45,
+     17.95,
+     25.1
+    ],
+    "name": "ref oled",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 7.5,
+    "width": 7.5,
+    "height": 2.2,
+    "center": [
+     80.851,
+     24.3,
+     25.1
+    ],
+    "name": "ref joystick",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 8.2,
+    "width": 6,
+    "height": 2.9,
+    "center": [
+     31.841,
+     31.6,
+     25.45
+    ],
+    "name": "ref usb socket",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 12.3,
+    "width": 15.4,
+    "height": 3.2,
+    "center": [
+     59.85,
+     18.2,
+     25.6
+    ],
+    "name": "ref radio module",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 6.9,
+    "width": 7.7,
+    "height": 4.2,
+    "center": [
+     12.25,
+     15.55,
+     26.1
+    ],
+    "name": "ref coil",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 9.1,
+    "width": 3.5,
+    "height": 2.7,
+    "center": [
+     19.665,
+     4.85,
+     25.35
+    ],
+    "name": "ref switch",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 3,
+    "width": 2,
+    "height": 1.5,
+    "center": [
+     19.665,
+     2.6,
+     25.45
+    ],
+    "name": "ref switch lever",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 3.1,
+    "height": 2.2,
+    "base": [
+     80.851,
+     24.3,
+     25.700000000000003
+    ],
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ],
+    "name": "ref joystick collar"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 2,
+    "width": 2,
+    "height": 1.5,
+    "center": [
+     80.851,
+     24.3,
+     28.45
+    ],
+    "name": "ref joystick square",
+    "operation": "join",
+    "targets": [
+     "ref_remote_board"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10.5,
+    "height": 1.6,
+    "base": [
+     80.851,
+     24.3,
+     32.1
+    ],
+    "name": "joy_cap disc",
+    "operation": "new",
+    "body_name": "joy_cap"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      86.101,
+      24.3,
+      33.7
+     ]
+    ],
+    "distance": 0.5,
+    "body": "joy_cap",
+    "name": "joy_cap disc edge"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 5,
+    "height": 4.5,
+    "base": [
+     80.851,
+     24.3,
+     27.9
+    ],
+    "name": "joy_cap shaft",
+    "operation": "join",
+    "targets": [
+     "joy_cap"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      83.351,
+      24.3,
+      27.9
+     ]
+    ],
+    "distance": 0.6,
+    "body": "joy_cap",
+    "name": "joy_cap shaft end"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 2.25,
+    "width": 2.25,
+    "height": 1.4,
+    "center": [
+     80.851,
+     24.3,
+     28.5
+    ],
+    "name": "joy_cap socket",
+    "operation": "cut",
+    "targets": [
+     "joy_cap"
+    ]
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "remote_tray",
+     "remote_lid"
+    ],
+    "color": "#3d6fa8"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "ref_remote_board"
+    ],
+    "color": "#1c1c1c"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "joy_cap"
+    ],
+    "color": "#e8b53a"
+   }
+  },
+  {
+   "command": "component.from_bodies",
+   "params": {
+    "bodies": [
+     "remote_tray",
+     "remote_lid",
+     "ref_remote_board",
+     "joy_cap"
+    ]
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "summary": true
+   }
+  },
+  {
+   "command": "inspect.interference",
+   "params": {
+    "bodies": [
+     "remote_tray",
+     "remote_lid",
+     "ref_remote_board",
+     "joy_cap"
+    ]
+   }
+  }
+ ]
+}

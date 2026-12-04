@@ -1,0 +1,147 @@
+{
+ "commands": [
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "handle"
+    ],
+    "translate": [
+     -45,
+     0,
+     0
+    ],
+    "name": "plate handle"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "battery_door"
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "angle": "-90 deg",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     5,
+     -68.475,
+     16.4
+    ],
+    "name": "plate battery_door"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "end_cap"
+    ],
+    "translate": [
+     50,
+     30,
+     7
+    ],
+    "name": "plate end_cap"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "usb_carrier"
+    ],
+    "translate": [
+     50,
+     -20,
+     4.38
+    ],
+    "name": "plate usb_carrier"
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "bodies": [
+     "handle",
+     "battery_door",
+     "end_cap",
+     "usb_carrier"
+    ],
+    "summary": true
+   }
+  },
+  {
+   "command": "inspect.interference",
+   "params": {
+    "bodies": [
+     "handle",
+     "battery_door",
+     "end_cap",
+     "usb_carrier"
+    ]
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/plate_2_base.3mf",
+    "bodies": [
+     "handle",
+     "battery_door",
+     "end_cap",
+     "usb_carrier"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/handle.3mf",
+    "bodies": [
+     "handle"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/battery_door.3mf",
+    "bodies": [
+     "battery_door"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/end_cap.3mf",
+    "bodies": [
+     "end_cap"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/usb_carrier.3mf",
+    "bodies": [
+     "usb_carrier"
+    ],
+    "quality": "fine"
+   }
+  }
+ ]
+}
