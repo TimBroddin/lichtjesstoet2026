@@ -55,7 +55,8 @@ These would make the wands a failure even if everything technically works.
 
 ## Constraints
 
-- **Board:** LilyGO TTGO T-Energy (also sold as T18, V3.0), ESP32-WROVER-B,
+- **Board:** LilyGO TTGO T-Energy (also sold as T18, V3.0), ESP32-WROVER-B
+  according to the shop (the module on Tim's board is marked WROVER-E),
   4 MB flash, 8 MB PSRAM, one 18650 holder, micro-USB charging and a power
   switch. Read from the V3.0 schematic:
   - GPIO16 and GPIO17 are used by the PSRAM and are not available.
@@ -343,6 +344,20 @@ out of range or never built, they behave exactly as described above.
 | Panel output plug (tip end): 5V, GND, DOUT | Jewel PWR, GND, IN |
 | MPU-6050 VCC, GND, SDA, SCL | 3V3, GND, GPIO 21, GPIO 22 |
 | Button, two pins | GPIO 33 and GND (internal pull-up) |
+
+Tim measured the board on 4 December: 91 × 29 mm, and 25 mm high with a
+cell in it. His photos show two rows of 20 holes. From the aerial end, on
+the chip side, the first row reads GND, 23, 22, TX, RX, 21, GND, 19, 18, 5,
+NC, NC, 4, 0, 2, 15, SD1, SD0, CLK, NC, and the second row 3V3, EN, VP, VN,
+34, 35, 32, 33, 25, 26, 27, 14, 12, GND, 13, SD2, SD3, CMD, 5V, NC. The
+panel's ground goes to the GND between 12 and 13, the sensor's to the GND
+next to 21 and the button's to the corner GND next to 23.
+
+The wires are pushed in from the battery side and soldered on the chip
+side, where there is no plastic near the pads. They then run toward the
+aerial end in the two strips beside the cell holder, each about 5 mm wide,
+so they add neither height nor width. The cell is out of the holder while
+soldering. `docs/wiring.html` is the picture of this.
 
 The GPIO numbers are a proposal **(call)**. All four are on the board's
 headers according to LilyGO's pinout picture (`T18v3.0.jpg` in the same

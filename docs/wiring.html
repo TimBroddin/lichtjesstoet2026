@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand wiring</title>
+<style>
+  .wrap { font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #222); font-size: 14px; line-height: 1.45; }
+  h2 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+  p.note { margin: 0 0 10px; color: var(--muted-foreground, #666); font-size: 13px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: var(--font-sans, system-ui, sans-serif); }
+  .pcb { fill: #1c1f24; stroke: var(--border, #888); stroke-width: 1; }
+  .part { fill: #3a3f47; }
+  .shield { fill: #b9bec6; }
+  .lbl { fill: #c9ced6; font-size: 9px; }
+  .hole { fill: #1c1f24; stroke: #c9a34a; stroke-width: 2; }
+  .panel { --c: var(--chart-1, #d9485f); }
+  .sensor { --c: var(--chart-2, #2f9e8f); }
+  .button { --c: var(--chart-3, #d08a1c); }
+  .used { fill: var(--c); stroke: var(--c); stroke-width: 2; }
+  .lead { stroke: var(--c); stroke-width: 1.5; fill: none; }
+  .tag rect { fill: var(--card, #fff); stroke: var(--c); stroke-width: 1.5; }
+  .tag text { fill: var(--foreground, #222); font-size: 11px; }
+  .tag text b, .tag tspan.b { font-weight: 700; }
+  .end { fill: var(--muted-foreground, #666); font-size: 10px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 18px; align-items: flex-start; }
+  .row > div { flex: 1 1 300px; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border, #ccc); }
+  th { font-weight: 600; color: var(--muted-foreground, #666); font-size: 12px; }
+  td.hole-name { font-weight: 700; font-family: var(--font-mono, ui-monospace, monospace); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+  .sec .wire { stroke: var(--chart-2, #2f9e8f); }
+  .sec text { fill: var(--foreground, #222); font-size: 11px; }
+  .sec .dim { fill: var(--muted-foreground, #666); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>Which hole each wire goes into</h2>
+  <p class="note">The board seen from the chip side, turned as in your second photo: USB socket bottom right, switch top right. Go by the label printed next to each hole; the picture only shows where to look.</p>
+
+  <svg viewBox="0 62 760 392" role="img" aria-label="T-Energy board from the chip side with the nine holes that get a wire">
+    <!-- board: 91 x 29 mm at 7 px per mm -->
+    <rect class="pcb" x="60" y="150" width="637" height="203" rx="6"/>
+    <!-- ESP32 module -->
+    <rect class="part" x="158" y="181" width="56" height="130"/>
+    <rect class="shield" x="214" y="181" width="161" height="130"/>
+    <text x="294" y="250" text-anchor="middle" font-size="12" fill="#3a3f47">ESP32</text>
+    <text class="lbl" x="186" y="250" text-anchor="middle">aerial</text>
+    <!-- buttons -->
+    <rect class="shield" x="100" y="168" width="18" height="16"/><text class="lbl" x="124" y="180">BOOT</text>
+    <rect class="shield" x="124" y="322" width="18" height="16"/><text class="lbl" x="100" y="334">EN</text>
+    <!-- switch and USB -->
+    <rect class="part" x="592" y="144" width="70" height="22"/><text class="lbl" x="627" y="180" text-anchor="middle">on/off switch</text>
+    <rect class="shield" x="588" y="318" width="54" height="42"/><text class="lbl" x="615" y="312" text-anchor="middle">USB</text>
+    <!-- small parts, only for recognition -->
+    <rect class="part" x="455" y="215" width="34" height="34"/><rect class="part" x="520" y="230" width="38" height="38"/><rect class="part" x="455" y="270" width="26" height="26"/>
+
+    <!-- holes: 20 per row, 2.54 mm apart -->
+    <g id="holes"></g>
+
+    <!-- top row, wires to: button GND (1), sensor SCL (3), sensor SDA (6), sensor GND (7) -->
+    <g class="button">
+      <path class="lead" d="M210.5 171 V125"/>
+      <g class="tag"><rect x="88" y="103" width="128" height="22" rx="4"/><text x="96" y="118"><tspan class="b">GND</tspan> · button</text></g>
+    </g>
+    <g class="sensor">
+      <path class="lead" d="M246.1 171 V95"/>
+      <g class="tag"><rect x="124" y="73" width="128" height="22" rx="4"/><text x="132" y="88"><tspan class="b">22</tspan> · sensor SCL</text></g>
+      <path class="lead" d="M299.4 171 V95"/>
+      <g class="tag"><rect x="293" y="73" width="128" height="22" rx="4"/><text x="301" y="88"><tspan class="b">21</tspan> · sensor SDA</text></g>
+      <path class="lead" d="M317.2 171 V125"/>
+      <g class="tag"><rect x="311" y="103" width="136" height="22" rx="4"/><text x="319" y="118"><tspan class="b">GND</tspan> · sensor GND</text></g>
+    </g>
+
+    <!-- bottom row: sensor VCC (1), button (8), panel data (11), panel GND (14), panel 5V (19) -->
+    <g class="sensor">
+      <path class="lead" d="M210.5 332 V385"/>
+      <g class="tag"><rect x="120" y="385" width="136" height="22" rx="4"/><text x="128" y="400"><tspan class="b">3V3</tspan> · sensor VCC</text></g>
+    </g>
+    <g class="button">
+      <path class="lead" d="M335 332 V385"/>
+      <g class="tag"><rect x="281" y="385" width="100" height="22" rx="4"/><text x="289" y="400"><tspan class="b">33</tspan> · button</text></g>
+    </g>
+    <g class="panel">
+      <path class="lead" d="M388.3 332 V420"/>
+      <g class="tag"><rect x="300" y="420" width="218" height="22" rx="4"/><text x="308" y="435"><tspan class="b">27</tspan> · panel data, through the resistor</text></g>
+      <path class="lead" d="M441.6 332 V385"/>
+      <g class="tag"><rect x="395" y="385" width="118" height="22" rx="4"/><text x="403" y="400"><tspan class="b">GND</tspan> · panel GND</text></g>
+      <path class="lead" d="M530.5 332 V385"/>
+      <g class="tag"><rect x="524" y="385" width="104" height="22" rx="4"/><text x="532" y="400"><tspan class="b">5V</tspan> · panel 5V</text></g>
+    </g>
+
+    <text class="end" x="60" y="143">this end points to the shaft</text>
+    <text class="end" x="697" y="136" text-anchor="end">this end points to the bottom of the handle</text>
+  </svg>
+
+  <div class="row">
+    <div>
+      <h2>Which side gets the solder</h2>
+      <svg class="sec" viewBox="0 0 340 200" role="img" aria-label="Cross-section: the wire comes in from the battery side and is soldered on the chip side">
+        <!-- board edge-on, chip side up -->
+        <rect x="30" y="82" width="280" height="10" fill="#1c1f24" stroke="var(--border, #888)"/>
+        <!-- cell holder and cell, underneath -->
+        <rect x="88" y="92" width="164" height="70" fill="#3a3f47"/>
+        <circle cx="170" cy="130" r="30" fill="var(--chart-4, #4c8fd6)"/>
+        <text x="170" y="134" text-anchor="middle" style="fill:#fff">cell</text>
+        <!-- hole -->
+        <rect x="55" y="82" width="8" height="10" fill="#c9a34a"/>
+        <!-- wire: insulation from below, bare end through the hole -->
+        <path class="wire" d="M59 178 V100" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M59 100 V66" stroke="#c9a34a" stroke-width="2.5" fill="none"/>
+        <!-- solder cone -->
+        <path d="M49 82 L69 82 L60.5 68 L57.5 68 Z" fill="#c8ccd2" stroke="#8a8f97" stroke-width="0.8"/>
+        <text x="78" y="62">solder here, on the chip side</text>
+        <path d="M76 60 L66 72" stroke="var(--foreground, #222)" stroke-width="1" fill="none"/>
+        <text class="dim" x="322" y="78" text-anchor="end">chip side</text>
+        <text class="dim" x="322" y="108" text-anchor="end">battery side</text>
+        <text x="8" y="196">the wire comes in from the battery side, then runs beside the holder</text>
+      </svg>
+    </div>
+    <div>
+      <h2>The nine wires</h2>
+      <table>
+        <tr><th>From</th><th>Hole</th><th>Note</th></tr>
+        <tr class="panel"><td><span class="dot"></span>Panel 5V</td><td class="hole-name">5V</td><td>thicker wire</td></tr>
+        <tr class="panel"><td><span class="dot"></span>Panel GND</td><td class="hole-name">GND</td><td>the one between 12 and 13</td></tr>
+        <tr class="panel"><td><span class="dot"></span>Panel data</td><td class="hole-name">27</td><td>resistor in this wire</td></tr>
+        <tr class="sensor"><td><span class="dot"></span>Sensor VCC</td><td class="hole-name">3V3</td><td>not 5V</td></tr>
+        <tr class="sensor"><td><span class="dot"></span>Sensor GND</td><td class="hole-name">GND</td><td>the one next to 21</td></tr>
+        <tr class="sensor"><td><span class="dot"></span>Sensor SDA</td><td class="hole-name">21</td><td></td></tr>
+        <tr class="sensor"><td><span class="dot"></span>Sensor SCL</td><td class="hole-name">22</td><td></td></tr>
+        <tr class="button"><td><span class="dot"></span>Button, one pin</td><td class="hole-name">33</td><td>either pin</td></tr>
+        <tr class="button"><td><span class="dot"></span>Button, other pin</td><td class="hole-name">GND</td><td>the corner one, next to 23</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+  // Twenty holes per row; the ones that get a wire are filled in their group's colour.
+  const used = { top: { 1: "button", 3: "sensor", 6: "sensor", 7: "sensor" }, bottom: { 1: "sensor", 8: "button", 11: "panel", 14: "panel", 19: "panel" } };
+  const g = document.getElementById("holes");
+  const ns = "http://www.w3.org/2000/svg";
+  for (const [row, y] of [["top", 171], ["bottom", 332]])
+    for (let i = 1; i <= 20; i++) {
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", (210.5 + (i - 1) * 17.78).toFixed(1));
+      c.setAttribute("cy", y);
+      c.setAttribute("r", used[row][i] ? 5.5 : 4.5);
+      const group = used[row][i];
+      c.setAttribute("class", group ? `used ${group}` : "hole");
+      g.appendChild(c);
+    }
+</script>
+</body>
+</html>
