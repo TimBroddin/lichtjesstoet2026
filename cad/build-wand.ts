@@ -29,29 +29,40 @@ const socketWall = 1.3;
 const socketOD = threadFemale + 2 * socketWall;
 const flangeH = 3; // shoulder the nut lands on
 
-// Root: the plug on the bottom of the lower half that goes into the handle.
-// These match the socket in the Light-staff handle: a 22.48 mm bore from
-// z = 124 to 140, a 26.29 mm opening above it up to z = 142.6, and an M3 cross
-// bolt along X at y = 6.5, z = 132.
-const rootD = 22;
-const rootBottom = 124.2;
-const rootTop = 140; // the handle's top face
-const hubD = 25.29; // passes through the handle's register ring
-const hubTop = 142.8; // 0.2 mm above the ring
-const wireBoreD = 6;
-// Plug slot through the root and the tube floor, so the matrix lead can be
-// threaded into the handle with its JST-SM 3-pin plug still on. JST datasheet:
-// receptacle housing 10.5 x 7.5 mm plus a lock tab (about 9.2), plug housing
-// 8 x 7.4 mm with lock wings about 14.8 mm across. The slot is moved away
-// from the cross bolt, whose hole starts at y = 4.8.
-const plugSlotX = 15.5;
-const plugSlotY = 10;
-const plugSlotR = 3;
-const plugSlotCY = -1.7;
-const boltD = 3.4;
-const boltY = 6.5;
-const boltZ = 132;
-const floorZ = 148.2; // inside floor of the tube; the matrix stands on it
+// Foot: how the lower half sits on the handle. Nothing here twists except
+// the ring nut, so the panel's wires are never turned. (Until 4 December this
+// was a 22 mm root plug locked with an M3 cross bolt.)
+//   - The lower half ends in a flat flange, the foot. It is also the face the
+//     part is printed on.
+//   - The handle ends in a neck: a threaded collar with a post in the middle.
+//     The tube goes over the post and the matrix stands on top of the post.
+//   - Two lugs on the neck sit in slots in the foot, so the shaft cannot turn.
+//   - A ring nut, slid over the shaft from above before the upper half goes
+//     on, screws onto the neck and clamps the foot.
+const floorZ = 148.2; // top of the post; the matrix stands on it
+const postH = 12; // how far the post goes into the tube
+const seatZ = floorZ - postH; // the neck's top face and the foot's underside
+const postD = tubeID - 0.3;
+const neckBoreD = 20; // wire way: the JST-SM plug is 14.8 mm across its lock wings
+const footT = 3;
+const footFillet = 2.5; // 45 degree, where the foot meets the tube
+const neckMale = 45; // the neck's screw, same two-start profile as the shaft's
+const neckFemale = neckMale + 0.6;
+const neckFemaleBore = neckFemale - 1.0825 * pitch; // 43.44
+const footD = neckFemaleBore - 1; // the nut's thread has to pass over the foot
+const neckThreadLen = 10;
+const neckBaseT = 4; // flat base under the thread; on the real handle this is the handle
+const nutEngage = 9; // thread in use; an odd number so the drawn threads mesh (pitch 2)
+const nutLipT = 2.5;
+const nutWall = 2.2;
+const nutOD = neckFemale + 2 * nutWall; // 50
+const nutLipHole = Math.round((tubeOD + 2.4 + 0.6 + 2 * socketWall + 0.6) * 100) / 100; // passes the mid joint (37.6)
+const lugW = 5;
+const lugH = footT - 0.4; // stays under the nut's lip
+const lugR0 = 17;
+const lugR1 = 20.5;
+const slotW = lugW + 0.6;
+const slotR0 = lugR0 - 0.4;
 
 // LED matrix: 320 x 80 mm, rolled around its long axis, LEDs outward.
 const matrixLen = 320;
@@ -181,23 +192,21 @@ function revolve(name: string, outline: P[]) {
 // The plane the star is drawn on: sketch x = world X, sketch y = world Z.
 const starPlane = { origin: [0, 0, 0], x_dir: [1, 0, 0], y_dir: [0, 0, 1] };
 
-// Lower shaft half: root plug for the handle, a 45 degree flare out to the
-// tube, then a shoulder and the screw at the top. Prints upright, root down.
+// Lower shaft half: the foot at the bottom, then the tube, a shoulder and the
+// screw at the top. Open at the bottom. Prints upright, foot down.
 revolve("shell_lower", [
-  [wireBoreD / 2, rootBottom],
-  [rootD / 2, rootBottom],
-  [rootD / 2, rootTop],
-  [hubD / 2, rootTop],
-  [hubD / 2, hubTop],
-  [rO, hubTop + (rO - hubD / 2)],
+  [rI, seatZ],
+  [footD / 2 - 0.4, seatZ],
+  [footD / 2, seatZ + 0.4],
+  [footD / 2, seatZ + footT],
+  [rO + footFillet, seatZ + footT],
+  [rO, seatZ + footT + footFillet],
   [rO, lowShoulder - flangeH - step],
   [rS, lowShoulder - flangeH],
   [rS, lowShoulder],
   [rM, lowShoulder],
   [rM, midJoint],
   [rI, midJoint],
-  [rI, floorZ],
-  [wireBoreD / 2, floorZ],
 ]);
 add("solid.thread", {
   face: [rM, 0, midJoint - 2],
@@ -207,50 +216,82 @@ add("solid.thread", {
   tip: "start",
   name: "shell_lower screw",
 });
-add("solid.cylinder", {
-  diameter: boltD,
-  height: rootD + 8,
-  base: [-(rootD / 2 + 4), boltY, boltZ],
-  axis: "X",
-  operation: "cut",
-  targets: ["shell_lower"],
-  name: "shell_lower cross bolt",
-});
-// Plug slot: a rounded rectangle made of two boxes and four corner cylinders.
-{
-  const z0 = rootBottom - 1;
-  const h = floorZ - rootBottom + 2;
-  const cut = { operation: "cut", targets: ["shell_lower"] };
-  add("solid.box", {
-    length: plugSlotX - 2 * plugSlotR,
-    width: plugSlotY,
-    height: h,
-    center: [0, plugSlotCY, z0 + h / 2],
-    ...cut,
-    name: "plug slot tall",
-  });
-  add("solid.box", {
-    length: plugSlotX,
-    width: plugSlotY - 2 * plugSlotR,
-    height: h,
-    center: [0, plugSlotCY, z0 + h / 2],
-    ...cut,
-    name: "plug slot wide",
-  });
+// Slots in the foot for the neck's lugs, open to the rim.
+function footSlots(body: string, into: Cmd[] = cmds) {
   for (const sx of [-1, 1])
-    for (const sy of [-1, 1])
-      add("solid.cylinder", {
-        diameter: 2 * plugSlotR,
-        height: h,
-        base: [
-          sx * (plugSlotX / 2 - plugSlotR),
-          r3(plugSlotCY + sy * (plugSlotY / 2 - plugSlotR)),
-          z0,
-        ],
-        ...cut,
-        name: `plug slot corner ${sx > 0 ? "+" : "-"}x${sy > 0 ? "+" : "-"}y`,
-      });
+    into.push({
+      command: "solid.box",
+      params: {
+        length: footD / 2 + 1 - slotR0,
+        width: slotW,
+        height: footT + 0.5,
+        center: [r3((sx * (slotR0 + footD / 2 + 1)) / 2), 0, r3(seatZ - 0.5 + (footT + 0.5) / 2)],
+        operation: "cut",
+        targets: [body],
+        name: `${body} lug slot ${sx > 0 ? "+" : "-"}x`,
+      },
+    });
 }
+footSlots("shell_lower");
+
+// Ring nut: slides over the shaft from above and screws onto the neck. The
+// lip at its top presses on the foot. Prints lip down.
+const nutTop = seatZ + footT + nutLipT;
+const nutBottom = seatZ - nutEngage;
+revolve("union_nut", [
+  [neckFemaleBore / 2, nutBottom],
+  [nutOD / 2 - 0.6, nutBottom],
+  [nutOD / 2, nutBottom + 0.6],
+  [nutOD / 2, nutTop - 1],
+  [nutOD / 2 - 1, nutTop],
+  [nutLipHole / 2, nutTop],
+  [nutLipHole / 2, nutTop - nutLipT],
+  [neckFemaleBore / 2, nutTop - nutLipT],
+]);
+add("solid.thread", {
+  face: [neckFemaleBore / 2, 0, nutBottom + 2],
+  from: [neckFemaleBore / 2, 0, nutBottom],
+  designation: `M${neckFemale}xPh${2 * pitch}P${pitch}`,
+  modeled: true,
+  name: "union_nut thread",
+});
+// Turned a quarter so the drawn threads mesh with the neck's. (Checked: the
+// nut and neck overlap at 0, 45 and 135 degrees and are clear at 90.)
+add("solid.move", { bodies: ["union_nut"], axis: [0, 0, 1], angle: "90 deg", origin: [0, 0, 0], name: "union_nut turned to mesh" });
+
+// Neck: the top of the handle. Drawn as a piece of its own with a flat base,
+// so the joint can be printed and tried; the reworked handle gets the same
+// neck on top.
+const neckBottom = seatZ - neckThreadLen - neckBaseT;
+revolve("handle_neck", [
+  [neckBoreD / 2, neckBottom],
+  [nutOD / 2, neckBottom],
+  [nutOD / 2, seatZ - neckThreadLen],
+  [neckMale / 2, seatZ - neckThreadLen],
+  [neckMale / 2, seatZ],
+  [postD / 2, seatZ],
+  [postD / 2, floorZ - 0.8],
+  [postD / 2 - 0.8, floorZ],
+  [neckBoreD / 2, floorZ],
+]);
+add("solid.thread", {
+  face: [neckMale / 2, 0, seatZ - 2],
+  from: [neckMale / 2, 0, seatZ],
+  designation: `M${neckMale}xPh${2 * pitch}P${pitch}`,
+  modeled: true,
+  tip: "start",
+  name: "handle_neck screw",
+});
+for (const sx of [-1, 1])
+  add("solid.box", {
+    length: lugR1 - lugR0,
+    width: lugW,
+    height: lugH + 0.5,
+    center: [(sx * (lugR0 + lugR1)) / 2, 0, r3(seatZ - 0.5 + (lugH + 0.5) / 2)],
+    operation: "join",
+    targets: ["handle_neck"],
+    name: `handle_neck lug ${sx > 0 ? "+" : "-"}x`,
+  });
 
 // Upper shaft half: nut at the bottom, the same screw again at the top.
 revolve("shell_upper", [
@@ -366,10 +407,16 @@ add("solid.cylinder", {
 });
 
 // Print plate: the same parts, each stood on its print face and spread out.
-const printed = ["shell_lower", "shell_upper", "star_top", "jewel_carrier"];
+const printed = ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle_neck"];
 const plate: Cmd[] = [
   ...cmds,
-  { command: "solid.move", params: { bodies: ["shell_lower"], translate: [-60, 45, -rootBottom], name: "plate shell_lower" } },
+  { command: "solid.move", params: { bodies: ["shell_lower"], translate: [-60, 45, -seatZ], name: "plate shell_lower" } },
+  // The nut is turned over, so it stands on its lip.
+  {
+    command: "solid.move",
+    params: { bodies: ["union_nut"], axis: [1, 0, 0], angle: "180 deg", origin: [0, 0, nutTop], translate: [100, 45, -nutTop], name: "plate union_nut" },
+  },
+  { command: "solid.move", params: { bodies: ["handle_neck"], translate: [100, -20, -neckBottom], name: "plate handle_neck" } },
   { command: "solid.move", params: { bodies: ["shell_upper"], translate: [-60, -10, -lowShoulder], name: "plate shell_upper" } },
   { command: "solid.move", params: { bodies: ["star_top"], translate: [20, 30, -collarBottom], name: "plate star_top" } },
   { command: "solid.move", params: { bodies: ["jewel_carrier"], translate: [20, -35, -(shaftTop - carrierPlug)], name: "plate jewel_carrier" } },
@@ -379,36 +426,42 @@ const plate: Cmd[] = [
 add("appearance.assign", { bodies: ["shell_lower", "shell_upper"], color: "#bfeee8", opacity: 0.35 });
 add("appearance.assign", { bodies: ["star_top"], color: "#f5c04a", opacity: 0.45 });
 add("appearance.assign", { bodies: ["jewel_carrier"], color: "#f2f2f2" });
+add("appearance.assign", { bodies: ["union_nut"], color: "#e2a53a" });
+add("appearance.assign", { bodies: ["handle_neck"], color: "#4a4f57" });
 add("appearance.assign", { bodies: ["ref_led_matrix"], color: "#2b2b2b" });
 add("appearance.assign", { bodies: ["ref_led_jewel"], color: "#111111" });
 
 // One component per part, so the design opens as an assembly.
 add("component.from_bodies", {
-  bodies: ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "ref_led_matrix", "ref_led_jewel"],
+  bodies: ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle_neck", "ref_led_matrix", "ref_led_jewel"],
 });
 
 const dir = import.meta.dir;
 
 // The base: the handle, battery door, end cap and USB-C carrier of the earlier
 // Light-staff design ("Grip assembly"), exported once from Light-staff.sc to
-// handle-base.step. It comes in where that design had it, so its socket meets
-// the root plug above. It is the old handle as it was, not yet reworked for
-// the T-Energy board, the button or the plug slot.
+// handle-base.step. It is only a stand-in to show the wand's size: it is not
+// made for the T-Energy board, the button or the neck above, and is not
+// printed. It is moved down so its top meets the bottom of the neck.
 const baseBodies = ["handle", "battery_door", "end_cap", "usb_carrier"];
+const oldHandleTop = 142.6;
 add("file.insert_step", { path: `${dir}/handle-base.step`, name: "base" });
-add("appearance.assign", { bodies: baseBodies, color: "#4a4f57" });
+add("solid.move", { bodies: baseBodies, translate: [0, 0, r3(neckBottom - oldHandleTop)], name: "stand-in base under the neck" });
+add("appearance.assign", { bodies: baseBodies, color: "#4a4f57", opacity: 0.5 });
+add("inspect.interference", { bodies: ["shell_lower", "shell_upper", "union_nut", "handle_neck", "star_top", "jewel_carrier"] });
+add("inspect.measure", { bodies: ["shell_lower", "union_nut", "handle_neck"], summary: true });
 
 await Bun.write(`${dir}/wand-tube-star.json`, JSON.stringify({ commands: cmds }, null, 1));
 console.log(
   JSON.stringify({ tubeID, tubeOD, threadMale, threadFemale, socketOD, collarTop, rCup, starZ, cavityFloor, total: r3(starZ + starOuterR) }),
 );
-const run = await $`solidcraft-cli run ${dir}/wand-tube-star.json --save ${dir}/wand-tube-star.sc`
+const run = await $`solidcraft-cli run ${dir}/wand-tube-star.json --save ${dir}/wand-tube-star.sc --results --json-out ${dir}/.wand-results.json`
   .nothrow()
   .quiet();
 console.log(run.exitCode === 0 ? "built" : `FAILED\n${run.stderr.toString()}`);
 
-// 3MF files for the slicer: one plate per material and one file per part.
-// Plate 1 is the clear shaft and star, plate 2 the opaque base.
+// 3MF files for the slicer: one file per part (build-bambu.ts puts them on
+// plates).
 await $`mkdir -p ${dir}/print`.quiet();
 plate.push({
   command: "file.export_3mf",
@@ -506,6 +559,42 @@ const testRun = await $`solidcraft-cli run ${dir}/print/test-tube.json --save ${
   .nothrow()
   .quiet();
 console.log(testRun.exitCode === 0 ? "test tube written" : `TEST TUBE FAILED\n${testRun.stderr.toString()}`);
+
+// Foot test: the bottom 25 mm of the lower half. With the nut and the neck it
+// lets the new joint be tried in a short print, before the tall clear one.
+const footTestH = 25;
+const footTest: Cmd[] = [
+  { command: "sketch.create", params: { plane: "YZ", name: "foot_test section" } },
+  {
+    command: "sketch.line",
+    params: {
+      points: [
+        [rI, seatZ],
+        [footD / 2 - 0.4, seatZ],
+        [footD / 2, seatZ + 0.4],
+        [footD / 2, seatZ + footT],
+        [rO + footFillet, seatZ + footT],
+        [rO, seatZ + footT + footFillet],
+        [rO, seatZ + footTestH],
+        [rI, seatZ + footTestH],
+      ].map(([r, z]) => [r3(r!), r3(z!)]),
+      closed: true,
+    },
+  },
+  { command: "sketch.finish", params: {} },
+  { command: "solid.revolve", params: { axis: "Z", operation: "new", name: "foot_test body", body_name: "foot_test" } },
+];
+footSlots("foot_test", footTest);
+footTest.push(
+  { command: "solid.move", params: { bodies: ["foot_test"], translate: [0, 0, -seatZ], name: "plate foot_test" } },
+  { command: "inspect.measure", params: { summary: true } },
+  { command: "file.export_3mf", params: { path: `${dir}/print/foot_test.3mf`, bodies: ["foot_test"], quality: "fine" } },
+);
+await Bun.write(`${dir}/print/foot-test.json`, JSON.stringify({ commands: footTest }, null, 1));
+const footRun = await $`solidcraft-cli run ${dir}/print/foot-test.json --results --json-out ${dir}/print/.foot-results.json`
+  .nothrow()
+  .quiet();
+console.log(footRun.exitCode === 0 ? "foot test written" : `FOOT TEST FAILED\n${footRun.stderr.toString()}`);
 
 // Fit gauge: four plain rings with different bores, to find the bore the
 // rolled matrix fills without a seam gap. The shortest ring is the tightest.

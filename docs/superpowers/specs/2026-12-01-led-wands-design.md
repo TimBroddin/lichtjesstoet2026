@@ -137,6 +137,12 @@ T-Energy S3 because it is in stock locally. Tim confirmed this again on
 
 **Chosen: 3. (call)**
 
+Changed while building (4 December): FastLED is not used. The firmware only
+has to send ready-made bytes, because it does the mapping, colour order,
+light level and power cap itself, and the stream mixes three-byte and
+four-byte LEDs. The Arduino core's own RMT calls send those bytes, with no
+LED library.
+
 ## Design
 
 ### How a wand behaves
@@ -274,6 +280,10 @@ out of range or never built, they behave exactly as described above.
   - Next effect, for all wands or for one chosen wand.
   - Brightness for all wands: normal, dim or dark.
   - "Everyone together": puts all wands in together mode.
+- **Joystick, as built:** up and down move a marker over the rows (the top
+  row is "ALL", then one row per wand). A press gives the marked row the
+  next effect. Left steps the light for all wands: normal, dim, dark. A
+  long press puts every wand in together mode.
 - **Commands and solo:** a command from the remote also applies to a wand in
   solo mode. Solo shuts out the sisters, not the parent. **(call)**
 - **How commands travel:** like flick pulses: broadcast, sent a few times
@@ -368,8 +378,33 @@ way is plain logic with no hardware in it, and can be tested on a computer.
 - **Thin hardware layer:** LED output, I2C sensor read,
   ESP-NOW send/receive, button pin, battery reading, saved settings.
 - **Main loop:** read inputs → update sync → render the current effect → add
-  the pulse overlay → apply the power cap → show. Target 60 frames
-  per second.
+  the pulse overlay → apply the power cap → apply the light level → show.
+  Target 60 frames per second. The light level (normal, low battery, the
+  remote's dim and dark) comes after the cap on purpose: the cap alone dims
+  a full rainbow to under a tenth, so a level applied before it changes
+  nothing you can see.
+
+As built (4 December), in `firmware/`:
+
+- `lib/core/` is the hardware-free logic, with 108 tests that run on the Mac
+  (`pio test -e native`). It has no Arduino includes.
+- `src/hw/` is the hardware layer for the wand's board; `src/wand/` is the
+  wand, `src/bringup/` the test patterns for a freshly wired wand,
+  `src/remote/` the remote. PlatformIO environments: `wand`, `bringup`,
+  `remote`, `native`.
+- All four steps of "If time runs short" were written in one go at Tim's
+  request, before any wand was wired. Only the first step has a written
+  plan. On 4 December the wand and remote programs ran on the two bare
+  boards: the remote listed the wand, changed its effect and light level and
+  put it back in together mode.
+- The wand runs with parts missing: without a motion sensor it behaves as a
+  wand held still and upright, and a cell reading under 2.0 V counts as "no
+  cell" and is ignored.
+- For testing without a button or joystick, both programs take keys on the
+  serial line: the wand `s` (short press) and `l` (long press); the remote
+  `u`, `d`, `l`, `p` and `P` (long press).
+- Not yet seen on real LEDs: everything about the panel and star (LED type,
+  colour order, wiring pattern, the current model behind the cap).
 
 ## Left to the builder
 
@@ -425,13 +460,33 @@ What follows from that for the electronics:
 
 - The panel's input end is at the handle; its wires go straight down into
   the handle and never twist.
-- The lower shaft half joins the handle with a 22 mm root plug, 15.8 mm long,
-  locked by one M3 cross bolt. The root has a 15.5 × 10 mm slot, moved 1.7 mm
-  away from the bolt, so the panel's input lead goes through with its JST-SM
-  plug still on and is plugged in inside the handle. The reworked handle
-  keeps this socket (22.5 mm bore, 16 mm deep, bolt 8 mm below the handle's
-  top face and 6.5 mm off-centre) and needs an opening of at least the same
-  size below it.
+- The lower shaft half joins the handle with a ring nut and no screws (Tim,
+  4 December: he has no M3 bolts and wants nothing to twist the wires). It
+  replaces the root plug with an M3 cross bolt.
+  - The lower half ends in a flat foot, 42.4 mm across and 3 mm thick, and
+    is open at the bottom. It is printed standing on that foot.
+  - The handle ends in a neck: a 45 mm two-start screw (same profile as the
+    shaft's) around a post 29.2 mm across and 12 mm tall with a 20 mm hole
+    through it. The tube goes over the post, the matrix stands on top of the
+    post, and the panel's input lead goes down the hole with its plug on.
+  - Two lugs on the neck sit in slots in the foot, so the shaft cannot turn.
+  - A ring nut, 50 mm across and 14.5 mm tall, is slid over the shaft from
+    above (its hole clears the mid joint) and screwed onto the neck. Only
+    the nut turns.
+  - The neck is drawn as a piece of its own (`handle_neck`); the reworked
+    handle gets the same neck on top. `foot_test` is the bottom 25 mm of the
+    lower half, to try the joint in a short print. Not printed yet.
+  - Pictures: `cad/wand-joint.png` and `cad/wand-joint-cut.png`.
+- The handle itself is not redrawn yet. The handle in the model is the old
+  one from the Light-staff design, shown only for size. Proposed layout for
+  the new one (not agreed): the board with its cell, the motion sensor and
+  the plugs sit on a printed sled that is wired on the bench and then slid
+  in from the bottom; the sensor lies flat on the sled above the board with
+  its X arrow toward the tip, in a pocket of about 30 × 24 mm; the button is
+  in the handle's wall. It needs the board's and the button's measurements.
+- Wires are soldered straight into the holes of the board and the sensor.
+  No pin headers on either: headers add about 9 mm of height and wires
+  pushed onto pins shake loose.
 - The upper shaft half rotates during assembly while the panel does not, so
   the panel is banded or rolled on a core to stop it being dragged round.
 - The Jewel sits in a printed carrier that rests on the shaft's top rim, so it

@@ -1,0 +1,130 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "foot_test section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      14.75,
+      136.2
+     ],
+     [
+      20.818,
+      136.2
+     ],
+     [
+      21.218,
+      136.6
+     ],
+     [
+      21.218,
+      139.2
+     ],
+     [
+      18.5,
+      139.2
+     ],
+     [
+      16,
+      141.7
+     ],
+     [
+      16,
+      161.2
+     ],
+     [
+      14.75,
+      161.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "foot_test body",
+    "body_name": "foot_test"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 5.6175,
+    "width": 5.6,
+    "height": 3.5,
+    "center": [
+     -19.409,
+     0,
+     137.45
+    ],
+    "operation": "cut",
+    "targets": [
+     "foot_test"
+    ],
+    "name": "foot_test lug slot -x"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 5.6175,
+    "width": 5.6,
+    "height": 3.5,
+    "center": [
+     19.409,
+     0,
+     137.45
+    ],
+    "operation": "cut",
+    "targets": [
+     "foot_test"
+    ],
+    "name": "foot_test lug slot +x"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "foot_test"
+    ],
+    "translate": [
+     0,
+     0,
+     -136.2
+    ],
+    "name": "plate foot_test"
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "summary": true
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/foot_test.3mf",
+    "bodies": [
+     "foot_test"
+    ],
+    "quality": "fine"
+   }
+  }
+ ]
+}

@@ -44,8 +44,8 @@ Prices and stock were read from the shop pages on 1 December 2026 (buttons:
 
 - Three resistors of 330–470 Ω for the LED data line.
 - Wire: thicker for the matrix power pair, thin for the sensor and button.
-- One M3 bolt and nut per wand for the handle joint (length depends on the
-  reworked handle; about 30 mm is an estimate).
+- No bolt for the handle joint any more: since 4 December the shaft is held
+  on the handle by a printed ring nut.
 - Clear PETG: roughly 110 g per wand for the shaft and star top.
 
 ## Worth adding

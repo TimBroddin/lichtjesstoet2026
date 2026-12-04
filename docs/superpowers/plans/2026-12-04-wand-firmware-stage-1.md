@@ -1,5 +1,19 @@
 # Wand Firmware, Stage 1 (One Wand Alone) Implementation Plan
 
+> **Carried out on 4 December 2026, with changes.** The code in `firmware/` is
+> what counts where it differs from this plan:
+> - No FastLED. `src/hw/led_output.cpp` sends the bytes with the Arduino
+>   core's RMT calls.
+> - The light level is applied after the power cap, not before.
+> - Names: `sizes.h` holds the sizes, the core header for the byte stream is
+>   `wire_bytes.h` (a file called `wire.h` hides Arduino's `Wire.h` on a Mac),
+>   `NO_SENSOR_MOTION` replaces `STAGE1_MOTION`, `EFFECTS` is an array of
+>   pointers, and the programs are in `src/wand/`, `src/bringup/` and
+>   `src/remote/`.
+> - Motion, wand-to-wand and the remote (steps 2 to 4) were built in the same
+>   go, at Tim's request, without plans of their own.
+> - The checks that need a wired wand (Task 10's bring-up) are still open.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One wand that lights its 8×32 panel and star, switches between five effects with its button, remembers its effect, mode and colour, and protects its cell, with no motion sensor and no radio yet.

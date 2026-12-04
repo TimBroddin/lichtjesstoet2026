@@ -1,6 +1,6 @@
 // Builds a Bambu Studio project for the X1 Carbon from the part files in print/.
 // Run: bun cad/build-bambu.ts            print/wand-x1c.3mf, after bun cad/build-wand.ts:
-//                                        plate 1 the clear shaft parts, plate 2 the base
+//                                        plate 1 the clear shaft parts, plate 2 the nut joint
 //      bun cad/build-bambu.ts remote     print/remote-case-x1c.3mf, after
 //                                        bun cad/build-remote-case.ts: tray and lid on one plate
 //      add --slice to also slice the plates as a check
@@ -30,7 +30,9 @@ const projects = {
     file: "wand-x1c.3mf",
     plates: [
       { name: "Shaft and star (clear)", parts: ["shell_lower", "shell_upper", "star_top", "jewel_carrier"] },
-      { name: "Base", parts: ["handle", "battery_door", "end_cap", "usb_carrier"] },
+      // The joint between shaft and handle: the ring nut, and two short test
+      // pieces (the handle's neck and the shaft's foot) to try it with.
+      { name: "Nut joint", parts: ["union_nut", "handle_neck", "foot_test"] },
     ],
   },
   remote: {

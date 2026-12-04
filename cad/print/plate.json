@@ -12,28 +12,28 @@
    "params": {
     "points": [
      [
-      3,
-      124.2
+      14.75,
+      136.2
      ],
      [
-      11,
-      124.2
+      20.818,
+      136.2
      ],
      [
-      11,
-      140
+      21.218,
+      136.6
      ],
      [
-      12.645,
-      140
+      21.218,
+      139.2
      ],
      [
-      12.645,
-      142.8
+      18.5,
+      139.2
      ],
      [
       16,
-      146.155
+      141.7
      ],
      [
       16,
@@ -58,14 +58,6 @@
      [
       14.75,
       306
-     ],
-     [
-      14.75,
-      148.2
-     ],
-     [
-      3,
-      148.2
      ]
     ],
     "closed": true
@@ -104,125 +96,256 @@
    }
   },
   {
-   "command": "solid.cylinder",
+   "command": "solid.box",
    "params": {
-    "diameter": 3.4,
-    "height": 30,
-    "base": [
-     -15,
-     6.5,
-     132
+    "length": 5.6175,
+    "width": 5.6,
+    "height": 3.5,
+    "center": [
+     -19.409,
+     0,
+     137.45
     ],
-    "axis": "X",
     "operation": "cut",
     "targets": [
      "shell_lower"
     ],
-    "name": "shell_lower cross bolt"
+    "name": "shell_lower lug slot -x"
    }
   },
   {
    "command": "solid.box",
    "params": {
-    "length": 9.5,
-    "width": 10,
-    "height": 25.999999999999986,
+    "length": 5.6175,
+    "width": 5.6,
+    "height": 3.5,
     "center": [
+     19.409,
      0,
-     -1.7,
-     136.2
+     137.45
     ],
     "operation": "cut",
     "targets": [
      "shell_lower"
     ],
-    "name": "plug slot tall"
+    "name": "shell_lower lug slot +x"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "union_nut section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      21.718,
+      127.2
+     ],
+     [
+      24.4,
+      127.2
+     ],
+     [
+      25,
+      127.8
+     ],
+     [
+      25,
+      140.7
+     ],
+     [
+      24,
+      141.7
+     ],
+     [
+      19.1,
+      141.7
+     ],
+     [
+      19.1,
+      139.2
+     ],
+     [
+      21.718,
+      139.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "union_nut body",
+    "body_name": "union_nut"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     21.7175,
+     0,
+     129.2
+    ],
+    "from": [
+     21.7175,
+     0,
+     127.19999999999999
+    ],
+    "designation": "M45.6xPh4P2",
+    "modeled": true,
+    "name": "union_nut thread"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "union_nut"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle": "90 deg",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "name": "union_nut turned to mesh"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "handle_neck section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      10,
+      122.2
+     ],
+     [
+      25,
+      122.2
+     ],
+     [
+      25,
+      126.2
+     ],
+     [
+      22.5,
+      126.2
+     ],
+     [
+      22.5,
+      136.2
+     ],
+     [
+      14.6,
+      136.2
+     ],
+     [
+      14.6,
+      147.4
+     ],
+     [
+      13.8,
+      148.2
+     ],
+     [
+      10,
+      148.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "handle_neck body",
+    "body_name": "handle_neck"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     22.5,
+     0,
+     134.2
+    ],
+    "from": [
+     22.5,
+     0,
+     136.2
+    ],
+    "designation": "M45xPh4P2",
+    "modeled": true,
+    "tip": "start",
+    "name": "handle_neck screw"
    }
   },
   {
    "command": "solid.box",
    "params": {
-    "length": 15.5,
-    "width": 4,
-    "height": 25.999999999999986,
+    "length": 3.5,
+    "width": 5,
+    "height": 3.1,
     "center": [
+     -18.75,
      0,
-     -1.7,
-     136.2
+     137.25
     ],
-    "operation": "cut",
+    "operation": "join",
     "targets": [
-     "shell_lower"
+     "handle_neck"
     ],
-    "name": "plug slot wide"
+    "name": "handle_neck lug -x"
    }
   },
   {
-   "command": "solid.cylinder",
+   "command": "solid.box",
    "params": {
-    "diameter": 6,
-    "height": 25.999999999999986,
-    "base": [
-     -4.75,
-     -3.7,
-     123.2
+    "length": 3.5,
+    "width": 5,
+    "height": 3.1,
+    "center": [
+     18.75,
+     0,
+     137.25
     ],
-    "operation": "cut",
+    "operation": "join",
     "targets": [
-     "shell_lower"
+     "handle_neck"
     ],
-    "name": "plug slot corner -x-y"
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "diameter": 6,
-    "height": 25.999999999999986,
-    "base": [
-     -4.75,
-     0.3,
-     123.2
-    ],
-    "operation": "cut",
-    "targets": [
-     "shell_lower"
-    ],
-    "name": "plug slot corner -x+y"
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "diameter": 6,
-    "height": 25.999999999999986,
-    "base": [
-     4.75,
-     -3.7,
-     123.2
-    ],
-    "operation": "cut",
-    "targets": [
-     "shell_lower"
-    ],
-    "name": "plug slot corner +x-y"
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "diameter": 6,
-    "height": 25.999999999999986,
-    "base": [
-     4.75,
-     0.3,
-     123.2
-    ],
-    "operation": "cut",
-    "targets": [
-     "shell_lower"
-    ],
-    "name": "plug slot corner +x+y"
+    "name": "handle_neck lug +x"
    }
   },
   {
@@ -736,9 +859,48 @@
     "translate": [
      -60,
      45,
-     -124.2
+     -136.2
     ],
     "name": "plate shell_lower"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "union_nut"
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "angle": "180 deg",
+    "origin": [
+     0,
+     0,
+     141.7
+    ],
+    "translate": [
+     100,
+     45,
+     -141.7
+    ],
+    "name": "plate union_nut"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "handle_neck"
+    ],
+    "translate": [
+     100,
+     -20,
+     -122.19999999999999
+    ],
+    "name": "plate handle_neck"
    }
   },
   {
@@ -790,7 +952,9 @@
      "shell_lower",
      "shell_upper",
      "star_top",
-     "jewel_carrier"
+     "jewel_carrier",
+     "union_nut",
+     "handle_neck"
     ],
     "summary": true
    }
@@ -803,7 +967,9 @@
      "shell_lower",
      "shell_upper",
      "star_top",
-     "jewel_carrier"
+     "jewel_carrier",
+     "union_nut",
+     "handle_neck"
     ],
     "quality": "fine"
    }
@@ -844,6 +1010,26 @@
     "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/jewel_carrier.3mf",
     "bodies": [
      "jewel_carrier"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/union_nut.3mf",
+    "bodies": [
+     "union_nut"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/handle_neck.3mf",
+    "bodies": [
+     "handle_neck"
     ],
     "quality": "fine"
    }
