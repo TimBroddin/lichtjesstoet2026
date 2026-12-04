@@ -42,7 +42,6 @@ Prices and stock were read from the shop pages on 1 December 2026 (buttons:
 
 ## Already in the house (check)
 
-- Three resistors of 330–470 Ω for the LED data line.
 - Wire: thicker for the matrix power pair, thin for the sensor and button.
 - No bolt for the handle joint any more: since 4 December the shaft is held
   on the handle by a printed ring nut.

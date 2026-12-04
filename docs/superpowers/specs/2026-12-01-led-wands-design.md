@@ -340,7 +340,7 @@ out of range or never built, they behave exactly as described above.
 |---|---|
 | Panel 5V (input plug, handle end) | Board "5V" pin |
 | Panel GND (input plug) | Board GND |
-| Panel DIN (input plug) | GPIO 27, through a 330–470 Ω resistor |
+| Panel DIN (input plug) | GPIO 27, directly |
 | Panel output plug (tip end): 5V, GND, DOUT | Jewel PWR, GND, IN |
 | MPU-6050 VCC, GND, SDA, SCL | 3V3, GND, GPIO 21, GPIO 22 |
 | Button, two pins | GPIO 33 and GND (internal pull-up) |
@@ -365,6 +365,9 @@ repository as the schematic). The board has one 5V pin, one 3V3 pin and
 three GND pins, so each of the three ground wires gets its own pin. The panel also has a loose red/black power
 pair; it stays unconnected, with its ends insulated.
 
+No resistor in the data wire (Tim, 4 December: his earlier builds had
+none; an earlier version of this table had one).
+
 No capacitor across the panel's power pads: Tim's earlier builds on this
 kind of board ran without one. If a wand resets on bright flashes, adding a
 470–1000 µF capacitor there is the first thing to try.
@@ -372,7 +375,12 @@ kind of board ran without one. If a wand resets on bright flashes, adding a
 With the panel at about 4.6–4.7 V, the ESP32's 3.3 V data signal is right at
 the edge of what the LEDs officially accept. It worked for Tim in previous
 years on this kind of board. If the first wand flickers or shows wrong
-colours, add a level shifter (for example a 74AHCT125) on the data line.
+colours, the first thing to try is what Tim's 2022 build did according to
+his write-up (https://broddin.be/the-light-parade/): feed the panel from the
+3V3 pin instead. Signal and supply are then at the same voltage, at the
+price of less light, and the firmware's 700 mA cap has to come down to
+what the board's 3.3 V regulator can give. A level shifter (for example a
+74AHCT125) on the data line is the second thing to try.
 
 ### Structure of the code
 
