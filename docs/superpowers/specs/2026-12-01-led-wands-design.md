@@ -71,8 +71,10 @@ These would make the wands a failure even if everything technically works.
   long axis: 8 LEDs around the tube, 32 along it. Assumed to be WS2812B with
   the usual column-by-column zigzag wiring. **(call — Tim has the panels;
   exact type and wiring not yet confirmed)**
-- **Power:** the panel is fed from the board's "5V" header pin, as Tim did in
-  previous years. On this board the pin is fed by a TP5400 chip that both
+- **Power:** the panel is fed from the board's "5V" header pin. This is
+  untried: Tim has never used that pin (said on 4 December), and his 2022
+  build fed the panel from the 3V3 pin. What follows about the pin is read
+  from the schematic, not measured. On this board the pin is fed by a TP5400 chip that both
   charges the cell and boosts it to 5 V. The boost output passes through the
   power switch and a diode, so the pin sits at roughly 4.6–4.7 V on battery.
   - The TP5400's boost is rated 5 V / 1 A, and the ESP32 runs from the same
