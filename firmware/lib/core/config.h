@@ -3,7 +3,7 @@
 #include "panel_map.h"
 #include "power.h"
 #include "sizes.h"
-#include "wire.h"
+#include "wire_bytes.h"
 
 // ---- pins on the T-Energy (never 16, 17 or 26) ----
 constexpr int PIN_LED_DATA = 27;
@@ -18,8 +18,9 @@ constexpr WireFormat WIRE_FORMAT = {PANEL_LAYOUT, Order3::GRB, Order4::GRBW};
 // 700 mA for panel and star together. 1 mA per dark LED and 16 mA per channel
 // at full are assumptions, to be measured with the bring-up program.
 constexpr PowerModel POWER_MODEL = {700000, 1000, 16000};
-constexpr uint8_t BRIGHTNESS_NORMAL = 200;
-constexpr uint8_t BRIGHTNESS_LOW = 110;        // battery getting low
+// Light levels, as a share of what the power cap allows (255 = all of it).
+constexpr uint8_t BRIGHTNESS_NORMAL = 255;
+constexpr uint8_t BRIGHTNESS_LOW = 140;        // battery getting low
 constexpr uint8_t BRIGHTNESS_REMOTE_DIM = 60;  // the remote's "dim"
 
 // ---- the button ----

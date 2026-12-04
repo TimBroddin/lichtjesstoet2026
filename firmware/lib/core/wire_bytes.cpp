@@ -1,4 +1,4 @@
-#include "wire.h"
+#include "wire_bytes.h"
 
 void encodeWire(const Frame& frame, const Star& star, const WireFormat& format, uint8_t out[WIRE_BYTES]) {
   for (uint8_t along = 0; along < ALONG; along++)

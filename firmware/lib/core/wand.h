@@ -37,7 +37,7 @@ struct WandInputs {
 struct WandOutputs {
   Frame frame;
   Star star;
-  uint8_t brightness;    // scale for frame and star, before the power cap
+  uint8_t brightness;    // scale for frame and star, applied after the power cap
   bool settingsChanged;  // true in the frame where something to save changed
   Message tx[TX_MAX];    // what to broadcast
   uint8_t txCount;

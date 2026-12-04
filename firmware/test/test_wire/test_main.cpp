@@ -1,6 +1,6 @@
 #include <unity.h>
 
-#include "wire.h"
+#include "wire_bytes.h"
 
 void setUp() {}
 void tearDown() {}
