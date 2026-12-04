@@ -222,8 +222,8 @@
      "foot_test"
     ],
     "translate": [
-     0,
-     0,
+     40,
+     -80,
      -136.2
     ],
     "name": "plate foot_test"
@@ -236,8 +236,8 @@
      "handle_neck"
     ],
     "translate": [
-     60,
-     0,
+     40,
+     -18,
      -122.19999999999999
     ],
     "name": "plate handle_neck"

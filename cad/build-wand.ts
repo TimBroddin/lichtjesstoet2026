@@ -670,8 +670,9 @@ add("solid.cylinder", {
 
 // Print plate: the same parts, each stood on its print face and spread out.
 const printed = ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle", "sled", "end_cap"];
+const built: Cmd[] = [...cmds]; // the model as it is here, before the assembly steps below
 const plate: Cmd[] = [
-  ...cmds,
+  ...built,
   { command: "solid.move", params: { bodies: ["shell_lower"], translate: [-60, 45, -seatZ], name: "plate shell_lower" } },
   // The nut is turned over, so it stands on its lip.
   {
@@ -844,8 +845,8 @@ footTest.push({
 });
 neckLugs("handle_neck", footTest);
 footTest.push(
-  { command: "solid.move", params: { bodies: ["foot_test"], translate: [0, 0, -seatZ], name: "plate foot_test" } },
-  { command: "solid.move", params: { bodies: ["handle_neck"], translate: [60, 0, -neckBottom], name: "plate handle_neck" } },
+  { command: "solid.move", params: { bodies: ["foot_test"], translate: [40, -80, -seatZ], name: "plate foot_test" } },
+  { command: "solid.move", params: { bodies: ["handle_neck"], translate: [40, -18, -neckBottom], name: "plate handle_neck" } },
   { command: "inspect.measure", params: { summary: true } },
   { command: "file.export_3mf", params: { path: `${dir}/print/foot_test.3mf`, bodies: ["foot_test"], quality: "fine" } },
   { command: "file.export_3mf", params: { path: `${dir}/print/handle_neck.3mf`, bodies: ["handle_neck"], quality: "fine" } },
@@ -855,6 +856,39 @@ const footRun = await $`solidcraft-cli run ${dir}/print/foot-test.json --results
   .nothrow()
   .quiet();
 console.log(footRun.exitCode === 0 ? "foot test written" : `FOOT TEST FAILED\n${footRun.stderr.toString()}`);
+
+// Handle test pieces: two slices of the real handle, so what they show holds
+// for the handle itself.
+//   - handle_bottom_test: from the bottom rim to just above the two windows.
+//     With the sled and the cap it shows whether the sled goes in, the cap's
+//     thread runs, and the USB socket and the switch sit behind their windows.
+//   - handle_button_test: a ring around the button hole. It shows whether the
+//     button and its nut fit, and, slid along the loaded sled, whether board
+//     and cell pass through the cavity and the button clears the sensor.
+const bottomTestTop = usbZ + 7.5 + 4;
+const buttonTestZ: [number, number] = [buttonZ - 12, buttonZ + 10];
+const slab = (name: string, z: [number, number]): Cmd[] => [
+  {
+    command: "solid.box",
+    params: { length: 80, width: 80, height: r3(z[1] - z[0]), center: [0, 0, r3((z[0] + z[1]) / 2)], operation: "new", name: `${name} slab`, body_name: name },
+  },
+  { command: "solid.combine", params: { target: name, tools: ["handle"], operation: "intersect", keep_tools: true, name: `${name} slice` } },
+];
+const handleTests: Cmd[] = [
+  ...built,
+  ...slab("handle_bottom_test", [rimZ - 1, bottomTestTop]),
+  ...slab("handle_button_test", buttonTestZ),
+  { command: "solid.move", params: { bodies: ["handle_bottom_test"], translate: [100, -18, r3(-rimZ)], name: "plate handle_bottom_test" } },
+  { command: "solid.move", params: { bodies: ["handle_button_test"], translate: [40, 45, r3(-buttonTestZ[0])], name: "plate handle_button_test" } },
+  { command: "inspect.measure", params: { bodies: ["handle_bottom_test", "handle_button_test"], summary: true } },
+  { command: "file.export_3mf", params: { path: `${dir}/print/handle_bottom_test.3mf`, bodies: ["handle_bottom_test"], quality: "fine" } },
+  { command: "file.export_3mf", params: { path: `${dir}/print/handle_button_test.3mf`, bodies: ["handle_button_test"], quality: "fine" } },
+];
+await Bun.write(`${dir}/print/handle-tests.json`, JSON.stringify({ commands: handleTests }, null, 1));
+const handleTestRun = await $`solidcraft-cli run ${dir}/print/handle-tests.json --results --json-out ${dir}/print/.handle-tests-results.json`
+  .nothrow()
+  .quiet();
+console.log(handleTestRun.exitCode === 0 ? "handle tests written" : `HANDLE TESTS FAILED\n${handleTestRun.stderr.toString().slice(-1500)}`);
 
 // Fit gauge: four plain rings with different bores, to find the bore the
 // rolled matrix fills without a seam gap. The shortest ring is the tightest.

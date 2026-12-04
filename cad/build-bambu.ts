@@ -1,8 +1,7 @@
 // Builds a Bambu Studio project for the X1 Carbon from the part files in print/.
 // Run: bun cad/build-bambu.ts            print/wand-x1c.3mf, after bun cad/build-wand.ts:
-//                                        plate 1 the clear shaft parts, plate 2 the sled,
-//                                        plate 3 the handle, cap and nut, plate 4 two test
-//                                        pieces for the nut joint
+//                                        plate 1 the clear shaft parts, plate 2 the fit tests
+//                                        with the sled, cap and nut, plate 3 the handle
 //      bun cad/build-bambu.ts remote     print/remote-case-x1c.3mf, after
 //                                        bun cad/build-remote-case.ts: tray and lid on one plate
 //      add --slice to also slice the plates as a check
@@ -34,13 +33,15 @@ const projects = {
     file: "wand-x1c.3mf",
     plates: [
       { name: "Shaft and star (clear)", parts: ["shell_lower", "shell_upper", "star_top", "jewel_carrier"] },
-      // The sled is on a plate of its own: it is quick to print and shows whether
-      // the board fits and the socket and switch line up, before the long handle.
-      { name: "Sled (print first)", parts: ["sled"] },
-      { name: "Handle, cap and nut", parts: ["handle", "end_cap", "union_nut"] },
-      // Two short test pieces (the handle's neck and the shaft's foot) to try
-      // the nut joint with, before the long prints.
-      { name: "Nut joint test", parts: ["handle_neck", "foot_test"] },
+      // Everything that confirms a dimension, in one print before the long ones.
+      // The sled, the cap and the nut are the real parts; the other four are
+      // test pieces: two slices of the handle, the handle's neck on a flat
+      // base, and the bottom of the lower shaft half.
+      {
+        name: "Print first: fit tests",
+        parts: ["sled", "end_cap", "union_nut", "handle_bottom_test", "handle_button_test", "handle_neck", "foot_test"],
+      },
+      { name: "Handle", parts: ["handle"] },
     ],
   },
   remote: {

@@ -533,7 +533,18 @@ What follows from that for the electronics:
     10 cm of slack for that.
   - Assumed and to be checked on the first print: 20.3 mm from the board to
     the top of the cell (from Tim's 25 mm overall), and the socket and
-    switch positions. The sled alone is a short print and checks both.
+    switch positions.
+  - Test pieces (Tim, 4 December: "if we need test parts to confirm
+    dimensions, make those too"). Plate 2 of `cad/print/wand-x1c.3mf` is
+    printed before the long prints: the real sled, end cap and nut, plus
+    four test pieces. `handle_bottom_test` is the handle from its rim to
+    just above the two windows; `handle_button_test` is a 22 mm ring of the
+    handle around the button hole; `handle_neck` and `foot_test` are the two
+    sides of the nut joint. Together they check: the board in the sled, the
+    socket and switch behind their windows, the cap's and the nut's thread,
+    board and cell passing through the cavity, and the button with its nut
+    and its distance to the sensor. The two handle pieces are cut from the
+    handle's own model, so what they show holds for the handle.
 - Wires are soldered straight into the holes of the board and the sensor.
   No pin headers on either: headers add about 9 mm of height and wires
   pushed onto pins shake loose.
