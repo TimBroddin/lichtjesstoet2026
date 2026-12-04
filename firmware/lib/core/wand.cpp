@@ -1,0 +1,162 @@
+#include "wand.h"
+
+#include <cstring>
+
+#include "config.h"
+#include "signs.h"
+
+static Settings checked(const Settings& saved, const uint8_t mac[6]) {
+  Settings s = saved;
+  if (s.effect >= EFFECT_COUNT) s.effect = 0;
+  if (!s.colourChosen || s.colourIndex >= PALETTE_SIZE) {
+    s.colourIndex = defaultColourIndex(mac);
+    s.colourChosen = false;
+  }
+  return s;
+}
+
+Wand::Wand(const Settings& saved, const uint8_t mac[6])
+    : settings_(checked(saved, mac)), sync_(mac, checked(saved, mac).effect, saved.solo) {
+  memcpy(mac_, mac, 6);
+  pulseId_ = (uint16_t)(mac[4] << 8 | mac[5]);
+  startEffect();
+}
+
+void Wand::startEffect() {
+  starts_++;
+  EFFECTS[settings_.effect]->reset((uint32_t)(mac_[3] << 16 | mac_[4] << 8 | mac_[5]) ^ (starts_ * 2654435761u));
+}
+
+void Wand::nextEffect() {
+  settings_.effect = (uint8_t)((settings_.effect + 1) % EFFECT_COUNT);
+  sync_.localEffect(settings_.effect);
+  startEffect();
+  changed_ = true;
+}
+
+void Wand::setSolo(bool solo, uint32_t nowMs) {
+  sync_.setSolo(solo);
+  settings_.solo = solo;
+  signOn_ = true;
+  signStartMs_ = nowMs;
+  changed_ = true;
+}
+
+void Wand::onReceived(const Received& r, uint32_t nowMs, bool dark) {
+  switch (r.msg.type) {
+    case MsgType::Heartbeat:
+      if (r.msg.heartbeat.effect >= EFFECT_COUNT) return;
+      if (sync_.onHeartbeat(r.from, r.msg.heartbeat, nowMs)) {
+        settings_.effect = sync_.effect();
+        startEffect();
+        changed_ = true;
+      }
+      return;
+    case MsgType::Pulse:
+      if (seen_.isNew(r.from, r.msg.pulse.id, nowMs)) pulses_.start(r.msg.pulse.colour, nowMs);
+      return;
+    case MsgType::Command: {
+      const Command& c = r.msg.command;
+      if (!isForAll(c.target) && !sameAddress(c.target, mac_)) return;
+      if (!seen_.isNew(r.from, c.id, nowMs)) return;
+      // The remote also reaches a wand that is solo: solo shuts out the sisters, not the parent.
+      if (c.cmd == Cmd::Light && c.arg <= LIGHT_DARK) light_ = c.arg;
+      if (c.cmd == Cmd::NextEffect && !dark) nextEffect();
+      if (c.cmd == Cmd::Together && !dark && settings_.solo) setSolo(false, nowMs);
+      return;
+    }
+  }
+}
+
+void Wand::tick(const WandInputs& in, WandOutputs& out) {
+  const uint32_t now = in.nowMs;
+  const uint32_t dt = first_ ? 16 : now - lastMs_;
+  first_ = false;
+  lastMs_ = now;
+  changed_ = false;
+  out.txCount = 0;
+
+  // A reading under BATTERY_ABSENT_MV means there is no cell (running from USB).
+  if (in.batteryMv >= (int32_t)BATTERY_ABSENT_MV) {
+    batteryMv_ = in.batteryMv;
+    battery_.update((uint16_t)(in.batteryMv > 65535 ? 65535 : in.batteryMv));
+  }
+  const bool dark = battery_.level() == BatteryLevel::Dark;
+
+  for (uint8_t i = 0; i < in.rxCount; i++) onReceived(in.rx[i], now, dark);
+
+  const ButtonEvent event = button_.update(in.buttonDown, now);
+  if (button_.bootHold()) pickMs_ = button_.heldMs(now);
+  if (!dark) {
+    if (event == ButtonEvent::Short) nextEffect();
+    if (event == ButtonEvent::Long) setSolo(!settings_.solo, now);
+    if (event == ButtonEvent::BootRelease) {
+      settings_.colourIndex = (uint8_t)((pickMs_ / COLOUR_STEP_MS) % PALETTE_SIZE);
+      settings_.colourChosen = true;
+      changed_ = true;
+    }
+  }
+
+  const bool picking = button_.bootHold() && !dark;
+  if (in.motion.flick && !dark && !picking) {
+    pulses_.start(ownColour(), now);
+    pulseOut_ = {++pulseId_, ownColour()};
+    pulseLeft_ = REPEATS;
+    pulseNextMs_ = now;
+  }
+
+  // ---- what to show ----
+  out.brightness = battery_.level() == BatteryLevel::Normal ? BRIGHTNESS_NORMAL : BRIGHTNESS_LOW;
+  if (light_ == LIGHT_DIM && out.brightness > BRIGHTNESS_REMOTE_DIM) out.brightness = BRIGHTNESS_REMOTE_DIM;
+  if (light_ == LIGHT_DARK) out.brightness = 0;
+
+  if (dark) {
+    // Only one dim red blink in the star: switch off and swap the cell.
+    out.frame.fill({0, 0, 0});
+    out.star.fill({0, 0, 0, 0});
+    if (now % 1000 < 100) out.star.led[0] = {40, 0, 0, 0};
+    out.brightness = 255;
+  } else if (picking) {
+    const Rgb c = paletteColour((uint8_t)((pickMs_ / COLOUR_STEP_MS) % PALETTE_SIZE));
+    out.frame.fill(c);
+    out.star.fill({c.r, c.g, c.b, 0});
+  } else {
+    if (signOn_ && now - signStartMs_ >= SIGN_MS) signOn_ = false;
+    if (signOn_) {
+      if (settings_.solo) renderSoloSign(now - signStartMs_, out.frame);
+      else renderTogetherSign(now - signStartMs_, out.frame);
+    } else {
+      const EffectInput ei = {sync_.effectClock(now), dt,                    in.motion,
+                              ownColour(),            sync_.wandCount(now), sync_.wandIndex(now)};
+      EFFECTS[settings_.effect]->render(ei, out.frame);
+    }
+    const Rgb glow = dim(ownColour(), 128);
+    out.star.fill({glow.r, glow.g, glow.b, 0});
+    pulses_.render(now, out.frame, out.star);
+    if (battery_.level() == BatteryLevel::Warn) {
+      if (now % 1000 < 500) out.star.fill({255, 0, 0, 0});
+      else out.star.fill({0, 0, 0, 0});
+    }
+  }
+
+  // ---- what to send ----
+  if (sync_.heartbeatDue(now)) {
+    Message& m = out.tx[out.txCount++];
+    m.type = MsgType::Heartbeat;
+    m.heartbeat = {settings_.solo,
+                   sync_.sharedClock(now),
+                   settings_.effect,
+                   sync_.change(),
+                   (uint8_t)(batteryMv_ < 0 ? 100 : batteryPercent((uint16_t)batteryMv_)),
+                   settings_.colourIndex,
+                   light_};
+  }
+  if (pulseLeft_ && (int32_t)(now - pulseNextMs_) >= 0) {
+    Message& m = out.tx[out.txCount++];
+    m.type = MsgType::Pulse;
+    m.pulse = pulseOut_;
+    pulseLeft_--;
+    pulseNextMs_ = now + REPEAT_GAP_MS;
+  }
+  out.settingsChanged = changed_;
+}
