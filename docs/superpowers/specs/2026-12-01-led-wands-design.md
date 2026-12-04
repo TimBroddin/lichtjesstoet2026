@@ -522,7 +522,11 @@ What follows from that for the electronics:
   - **Button:** in a 16.2 mm hole in the front wall, 104 mm above the
     model's zero, above the board. Its nut is put on from inside, through
     the 24 mm hole in the neck. The button's depth is still an assumption
-    (15 mm); the model leaves about 4 mm between it and the sensor.
+    (15 mm behind the inside of the wall); the model then leaves 9.4 mm
+    between the button's body and the sensor, drawn 3 mm thick. The
+    button's pins and wires take part of that. (An earlier version of this
+    line said about 4 mm; the model gives 9.4 mm.)
+  - Pictures of how the test pieces go together: `cad/fit-test/`.
   - **USB and switch:** a window of 15 × 8.4 mm in one side wall for the
     micro-USB plug and one of 13 × 7 mm in the other for the switch, both
     just above the cap. Their positions come from Tim's two photos (socket
