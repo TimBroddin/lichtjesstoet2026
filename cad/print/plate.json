@@ -233,7 +233,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "YZ",
-    "name": "handle_neck section"
+    "name": "handle section"
    }
   },
   {
@@ -241,8 +241,24 @@
    "params": {
     "points": [
      [
-      10,
-      122.2
+      1,
+      -9.7
+     ],
+     [
+      22.5,
+      -9.7
+     ],
+     [
+      22.5,
+      0.3
+     ],
+     [
+      17,
+      0.3
+     ],
+     [
+      17,
+      114.2
      ],
      [
       25,
@@ -273,7 +289,7 @@
       148.2
      ],
      [
-      10,
+      1,
       148.2
      ]
     ],
@@ -289,8 +305,8 @@
    "params": {
     "axis": "Z",
     "operation": "new",
-    "name": "handle_neck body",
-    "body_name": "handle_neck"
+    "name": "handle body",
+    "body_name": "handle"
    }
   },
   {
@@ -309,7 +325,26 @@
     "designation": "M45xPh4P2",
     "modeled": true,
     "tip": "start",
-    "name": "handle_neck screw"
+    "name": "handle neck screw"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     22.5,
+     0,
+     -4.699999999999989
+    ],
+    "from": [
+     22.5,
+     0,
+     -9.699999999999989
+    ],
+    "designation": "M45xPh4P2",
+    "modeled": true,
+    "tip": "start",
+    "name": "handle bottom screw"
    }
   },
   {
@@ -325,9 +360,9 @@
     ],
     "operation": "join",
     "targets": [
-     "handle_neck"
+     "handle"
     ],
-    "name": "handle_neck lug -x"
+    "name": "handle lug -x"
    }
   },
   {
@@ -343,9 +378,815 @@
     ],
     "operation": "join",
     "targets": [
-     "handle_neck"
+     "handle"
     ],
-    "name": "handle_neck lug +x"
+    "name": "handle lug +x"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 44.4,
+    "height": 121.9,
+    "base": [
+     0,
+     0,
+     0.3
+    ],
+    "operation": "new",
+    "name": "handle grip round",
+    "body_name": "handle_grip"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 38,
+    "width": 34,
+    "height": 132.9,
+    "center": [
+     0,
+     0,
+     56.75
+    ],
+    "name": "handle grip flats",
+    "operation": "new",
+    "body_name": "handle_grip_box"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "handle_grip",
+    "tools": [
+     "handle_grip_box"
+    ],
+    "operation": "intersect",
+    "name": "handle grip shape"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "handle",
+    "tools": [
+     "handle_grip"
+    ],
+    "operation": "join",
+    "name": "handle grip joined"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "handle_cavity section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      1,
+      -10.7
+     ],
+     [
+      19.8,
+      -10.7
+     ],
+     [
+      19.8,
+      117.5
+     ],
+     [
+      12,
+      125.3
+     ],
+     [
+      1,
+      125.3
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "handle_cavity body",
+    "body_name": "handle_cavity"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 24,
+    "height": 159.9,
+    "base": [
+     0,
+     0,
+     -10.7
+    ],
+    "operation": "join",
+    "targets": [
+     "handle_cavity"
+    ],
+    "name": "handle cavity hole"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 33.2,
+    "width": 29.2,
+    "height": 161.9,
+    "center": [
+     0,
+     0,
+     69.25
+    ],
+    "name": "handle cavity flats",
+    "operation": "new",
+    "body_name": "handle_cavity_box"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "handle_cavity",
+    "tools": [
+     "handle_cavity_box"
+    ],
+    "operation": "intersect",
+    "name": "handle cavity shape"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "handle",
+    "tools": [
+     "handle_cavity"
+    ],
+    "operation": "cut",
+    "name": "handle cavity cut"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 16.2,
+    "height": 8.4,
+    "base": [
+     0,
+     11.6,
+     104
+    ],
+    "axis": "Y",
+    "operation": "cut",
+    "targets": [
+     "handle"
+    ],
+    "name": "handle button hole"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 5.4,
+    "width": 8.4,
+    "height": 15,
+    "center": [
+     -18.3,
+     -10.15,
+     10.6
+    ],
+    "name": "handle usb window",
+    "operation": "cut",
+    "targets": [
+     "handle"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 5.4,
+    "width": 7,
+    "height": 13,
+    "center": [
+     18.3,
+     -9.8,
+     8.1
+    ],
+    "name": "handle switch window",
+    "operation": "cut",
+    "targets": [
+     "handle"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 32.8,
+    "width": 9.2,
+    "height": 101.3,
+    "center": [
+     0,
+     -9.8,
+     40.95
+    ],
+    "name": "sled block",
+    "operation": "new",
+    "body_name": "sled"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 32.8,
+    "width": 1.6,
+    "height": 25.4,
+    "center": [
+     0,
+     -13.6,
+     104.3
+    ],
+    "name": "sled sensor floor",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 29.6,
+    "width": 8.6,
+    "height": 92.2,
+    "center": [
+     0,
+     -8.5,
+     43.9
+    ],
+    "name": "sled board pocket",
+    "operation": "cut",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 34.8,
+    "width": 3,
+    "height": 2.6,
+    "center": [
+     0,
+     -5.7,
+     91.3
+    ],
+    "name": "sled top wall lowered",
+    "operation": "cut",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.6,
+    "width": 4,
+    "height": 56.2,
+    "center": [
+     -14.2,
+     -10.8,
+     45.9
+    ],
+    "name": "sled ledge -x",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.6,
+    "width": 4,
+    "height": 56.2,
+    "center": [
+     14.2,
+     -10.8,
+     45.9
+    ],
+    "name": "sled ledge +x",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      32.8
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "name": "sled lip 32.8 outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      14.9,
+      -7
+     ],
+     [
+      13.8,
+      -5.9
+     ],
+     [
+      13.8,
+      -5.2
+     ],
+     [
+      14.9,
+      -5.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 8,
+    "direction": "symmetric",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ],
+    "name": "sled lip 32.8"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      59.8
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "name": "sled lip 59.8 outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      14.9,
+      -7
+     ],
+     [
+      13.8,
+      -5.9
+     ],
+     [
+      13.8,
+      -5.2
+     ],
+     [
+      14.9,
+      -5.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 8,
+    "direction": "symmetric",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ],
+    "name": "sled lip 59.8"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 8.9,
+    "width": 11.2,
+    "height": 16,
+    "center": [
+     -12.95,
+     -9.8,
+     10.6
+    ],
+    "name": "sled usb notch",
+    "operation": "cut",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 6.4,
+    "width": 8.6,
+    "height": 14,
+    "center": [
+     14.2,
+     -8.5,
+     8.1
+    ],
+    "name": "sled switch notch",
+    "operation": "cut",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.2,
+    "width": 1.5,
+    "height": 22.6,
+    "center": [
+     -11.9,
+     -12.05,
+     104.4
+    ],
+    "name": "sled pad fence -x",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.2,
+    "width": 1.5,
+    "height": 22.6,
+    "center": [
+     11.9,
+     -12.05,
+     104.4
+    ],
+    "name": "sled pad fence +x",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 25,
+    "width": 1.5,
+    "height": 1.2,
+    "center": [
+     0,
+     -12.05,
+     116.3
+    ],
+    "name": "sled pad fence top",
+    "operation": "join",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 41.2,
+    "height": 2.5,
+    "base": [
+     0,
+     0,
+     -12.2
+    ],
+    "operation": "join",
+    "targets": [
+     "sled"
+    ],
+    "name": "sled foot"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 60,
+    "width": 15.6,
+    "height": 4.5,
+    "center": [
+     0,
+     -22.2,
+     -10.95
+    ],
+    "name": "sled foot flat",
+    "operation": "cut",
+    "targets": [
+     "sled"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 16,
+    "height": 4.5,
+    "base": [
+     0,
+     8,
+     -13.2
+    ],
+    "operation": "cut",
+    "targets": [
+     "sled"
+    ],
+    "name": "sled finger hole"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 39.2,
+    "height": 127.71,
+    "base": [
+     0,
+     0,
+     -9.71
+    ],
+    "operation": "new",
+    "name": "sled envelope",
+    "body_name": "sled_env"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 43.2,
+    "height": 3.5,
+    "base": [
+     0,
+     0,
+     -13.2
+    ],
+    "operation": "join",
+    "targets": [
+     "sled_env"
+    ],
+    "name": "sled envelope foot"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "sled",
+    "tools": [
+     "sled_env"
+    ],
+    "operation": "intersect",
+    "name": "sled trimmed to the cavity"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "end_cap section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      3,
+      -14.8
+     ],
+     [
+      24,
+      -14.8
+     ],
+     [
+      25,
+      -13.8
+     ],
+     [
+      25,
+      -1.2
+     ],
+     [
+      24,
+      -0.2
+     ],
+     [
+      21.718,
+      -0.2
+     ],
+     [
+      21.718,
+      -12.3
+     ],
+     [
+      3,
+      -12.3
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "end_cap body",
+    "body_name": "end_cap"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     21.7175,
+     0,
+     -2.1999999999999886
+    ],
+    "from": [
+     21.7175,
+     0,
+     -0.19999999999998863
+    ],
+    "designation": "M45.6xPh4P2",
+    "modeled": true,
+    "name": "end_cap thread"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 8,
+    "height": 2.5,
+    "base": [
+     0,
+     0,
+     -14.8
+    ],
+    "operation": "join",
+    "targets": [
+     "end_cap"
+    ],
+    "name": "end_cap floor centre"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "end_cap"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle": "112 deg",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "name": "end_cap turned to mesh"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 29,
+    "width": 1.6,
+    "height": 91.6,
+    "center": [
+     0,
+     -8,
+     43.9
+    ],
+    "name": "ref_board plate",
+    "operation": "new",
+    "body_name": "ref_board"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 21,
+    "width": 20.3,
+    "height": 78,
+    "center": [
+     0,
+     2.95,
+     41.8
+    ],
+    "name": "ref_cell block",
+    "operation": "new",
+    "body_name": "ref_cell"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 16,
+    "height": 19.4,
+    "base": [
+     0,
+     -0.4,
+     104
+    ],
+    "axis": "Y",
+    "operation": "new",
+    "name": "ref_button body",
+    "body_name": "ref_button"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 16,
+    "width": 3,
+    "height": 21,
+    "center": [
+     0,
+     -11.3,
+     104.4
+    ],
+    "name": "ref_sensor plate",
+    "operation": "new",
+    "body_name": "ref_sensor"
    }
   },
   {
@@ -893,14 +1734,53 @@
    "command": "solid.move",
    "params": {
     "bodies": [
-     "handle_neck"
+     "handle"
     ],
     "translate": [
      100,
      -20,
-     -122.19999999999999
+     9.7
     ],
-    "name": "plate handle_neck"
+    "name": "plate handle"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "sled"
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "angle": "90 deg",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "translate": [
+     160,
+     0,
+     14.4
+    ],
+    "name": "plate sled"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "end_cap"
+    ],
+    "translate": [
+     100,
+     -80,
+     14.8
+    ],
+    "name": "plate end_cap"
    }
   },
   {
@@ -954,7 +1834,9 @@
      "star_top",
      "jewel_carrier",
      "union_nut",
-     "handle_neck"
+     "handle",
+     "sled",
+     "end_cap"
     ],
     "summary": true
    }
@@ -969,7 +1851,9 @@
      "star_top",
      "jewel_carrier",
      "union_nut",
-     "handle_neck"
+     "handle",
+     "sled",
+     "end_cap"
     ],
     "quality": "fine"
    }
@@ -1027,9 +1911,29 @@
   {
    "command": "file.export_3mf",
    "params": {
-    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/handle_neck.3mf",
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/handle.3mf",
     "bodies": [
-     "handle_neck"
+     "handle"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/sled.3mf",
+    "bodies": [
+     "sled"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/end_cap.3mf",
+    "bodies": [
+     "end_cap"
     ],
     "quality": "fine"
    }

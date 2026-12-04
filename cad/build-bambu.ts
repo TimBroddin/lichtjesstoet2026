@@ -1,6 +1,8 @@
 // Builds a Bambu Studio project for the X1 Carbon from the part files in print/.
 // Run: bun cad/build-bambu.ts            print/wand-x1c.3mf, after bun cad/build-wand.ts:
-//                                        plate 1 the clear shaft parts, plate 2 the nut joint
+//                                        plate 1 the clear shaft parts, plate 2 the sled,
+//                                        plate 3 the handle, cap and nut, plate 4 two test
+//                                        pieces for the nut joint
 //      bun cad/build-bambu.ts remote     print/remote-case-x1c.3mf, after
 //                                        bun cad/build-remote-case.ts: tray and lid on one plate
 //      add --slice to also slice the plates as a check
@@ -23,16 +25,22 @@ const presets = {
 };
 const bedType = "Textured PEI Plate";
 const bed = 256; // X1C bed, mm
-const plateStride = bed * 1.2; // Bambu Studio puts plate 2 this far along X
+const plateStride = bed * 1.2; // distance between plates in Bambu Studio's grid
+// Bambu Studio lays the plates out in a grid: the next plate goes to the right,
+// and a new row starts below (see where the parts are placed).
 
 const projects = {
   wand: {
     file: "wand-x1c.3mf",
     plates: [
       { name: "Shaft and star (clear)", parts: ["shell_lower", "shell_upper", "star_top", "jewel_carrier"] },
-      // The joint between shaft and handle: the ring nut, and two short test
-      // pieces (the handle's neck and the shaft's foot) to try it with.
-      { name: "Nut joint", parts: ["union_nut", "handle_neck", "foot_test"] },
+      // The sled is on a plate of its own: it is quick to print and shows whether
+      // the board fits and the socket and switch line up, before the long handle.
+      { name: "Sled (print first)", parts: ["sled"] },
+      { name: "Handle, cap and nut", parts: ["handle", "end_cap", "union_nut"] },
+      // Two short test pieces (the handle's neck and the shaft's foot) to try
+      // the nut joint with, before the long prints.
+      { name: "Nut joint test", parts: ["handle_neck", "foot_test"] },
     ],
   },
   remote: {
@@ -113,8 +121,9 @@ plates.forEach((plate, p) => {
   if (size[0]! > bed - 10 || size[1]! > bed - 10) throw new Error(`plate ${p + 1} is too big: ${size}`);
   const shift = [bed / 2 - (min[0]! + max[0]!) / 2, bed / 2 - (min[1]! + max[1]!) / 2];
   for (const it of mine) {
-    const x = it.pos[0]! + shift[0]! + p * plateStride;
-    const y = it.pos[1]! + shift[1]!;
+    const cols = Math.ceil(Math.sqrt(plates.length));
+    const x = it.pos[0]! + shift[0]! + (p % cols) * plateStride;
+    const y = it.pos[1]! + shift[1]! - Math.floor(p / cols) * plateStride;
     const z = it.half[2]!; // resting on the bed
     const placed = `${x.toFixed(4)} ${y.toFixed(4)} ${z.toFixed(4)}`;
     model = model.replace(

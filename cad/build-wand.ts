@@ -43,7 +43,7 @@ const floorZ = 148.2; // top of the post; the matrix stands on it
 const postH = 12; // how far the post goes into the tube
 const seatZ = floorZ - postH; // the neck's top face and the foot's underside
 const postD = tubeID - 0.3;
-const neckBoreD = 20; // wire way: the JST-SM plug is 14.8 mm across its lock wings
+const neckBoreD = 24; // wire way (the JST-SM plug is 14.8 mm across its lock wings), and a finger's way to the button's nut
 const footT = 3;
 const footFillet = 2.5; // 45 degree, where the foot meets the tube
 const neckMale = 45; // the neck's screw, same two-start profile as the shaft's
@@ -63,6 +63,61 @@ const lugR0 = 17;
 const lugR1 = 20.5;
 const slotW = lugW + 0.6;
 const slotR0 = lugR0 - 0.4;
+
+// Handle (4 December): three printed parts.
+//   - handle: a rounded-rectangle grip with the neck on top and a screw at the
+//     bottom. Inside it is one straight cavity, open at the bottom.
+//   - sled: a tray for the T-Energy board and the motion sensor. Everything is
+//     soldered on the bench, then the sled is slid in from the bottom.
+//   - end_cap: screws onto the bottom and clamps the sled's foot. Only the
+//     cap turns.
+// The board lies with its chip side to the sled's floor (-Y) and the cell
+// toward the button (+Y), aerial end up. Seen like that its USB socket is on
+// the -X edge and its switch on the +X edge, both near the bottom end.
+// Measured by Tim: 91 x 29 mm, 25 mm high with a cell. The shop says 91.6 x
+// 29.0. Positions of the socket and the switch are taken from his photos.
+const boardL = 91.6;
+const boardW = 29.0;
+const boardT = 1.6;
+const chipSideGap = 4.0; // under the board; the parts there are about 3 mm tall
+const cellSideH = 20.3; // board to top of cell: 25 overall, less the board and the chip side
+const cavX = 33.2; // cavity, across the board
+const cavY = 29.2; // cavity, through board and cell
+const cavR = 19.8; // the cavity's corners are cut by this circle, so it also passes the bottom screw
+const hWall = 2.4;
+const outX = cavX + 2 * hWall; // 38
+const outY = cavY + 2 * hWall; // 34
+const outR = cavR + hWall;
+const sledGap = 0.2;
+const sledFloorT = 1.6;
+const sledWall = 1.6;
+const yFloor0 = -cavY / 2 + sledGap; // underside of the sled
+const yFloorTop = yFloor0 + sledFloorT;
+const yPcb0 = yFloorTop + chipSideGap; // chip face of the board
+const yPcb1 = yPcb0 + boardT; // battery face of the board
+const yWallTop = yPcb1 + 2;
+const pocketHalf = boardW / 2 + 0.3;
+const sledHalf = cavX / 2 - sledGap;
+const collarZ = seatZ - neckThreadLen - neckBaseT; // underside of the collar below the neck's screw
+const cavConeZ = 117.5; // from here the cavity narrows at 45 degrees to the neck's hole
+const sledTop = cavConeZ - 0.5;
+const padZone = 27; // sled above the board: the sensor's place
+const boardTopZ = sledTop - padZone; // aerial end of the board's pocket
+const boardZ0 = boardTopZ - (boardL + 0.6); // bottom end of the pocket
+const rimZ = boardZ0 - 7.5; // the handle's bottom rim
+const capThreadLen = 10;
+const sledFootT = 2.5;
+const sledFootR = 20.6; // wider than the cavity, narrower than the cap's thread
+const capFloorT = 2.5;
+const capTop = rimZ + capThreadLen - 0.5;
+const capFloorTop = rimZ - sledFootT - 0.1;
+const capBottom = capFloorTop - capFloorT;
+const buttonZ = 104;
+const buttonHoleD = 16.2; // 16 mm pushbutton; its depth is not measured yet (15 mm assumed)
+const usbZ = boardZ0 + 0.3 + 12.5; // centre of the micro-USB socket
+const switchZ = boardZ0 + 0.3 + 10; // centre of the slide switch
+const sensorL = 21; // GY-521 module, 21 x 16 mm
+const padSize = sensorL + 1.6; // square, so the module fits either way round
 
 // LED matrix: 320 x 80 mm, rolled around its long axis, LEDs outward.
 const matrixLen = 320;
@@ -182,11 +237,13 @@ const add = (command: string, params: Record<string, unknown>) =>
   cmds.push({ command, params });
 
 // A body of revolution from an (r, z) outline.
-function revolve(name: string, outline: P[]) {
-  add("sketch.create", { plane: "YZ", name: `${name} section` });
-  add("sketch.line", { points: outline.map(([r, z]) => [r3(r), r3(z)]), closed: true });
-  add("sketch.finish", {});
-  add("solid.revolve", { axis: "Z", operation: "new", name: `${name} body`, body_name: name });
+function revolve(name: string, outline: P[], into: Cmd[] = cmds) {
+  into.push(
+    { command: "sketch.create", params: { plane: "YZ", name: `${name} section` } },
+    { command: "sketch.line", params: { points: outline.map(([r, z]) => [r3(r), r3(z)]), closed: true } },
+    { command: "sketch.finish", params: {} },
+    { command: "solid.revolve", params: { axis: "Z", operation: "new", name: `${name} body`, body_name: name } },
+  );
 }
 
 // The plane the star is drawn on: sketch x = world X, sketch y = world Z.
@@ -259,20 +316,49 @@ add("solid.thread", {
 // nut and neck overlap at 0, 45 and 135 degrees and are clear at 90.)
 add("solid.move", { bodies: ["union_nut"], axis: [0, 0, 1], angle: "90 deg", origin: [0, 0, 0], name: "union_nut turned to mesh" });
 
-// Neck: the top of the handle. Drawn as a piece of its own with a flat base,
-// so the joint can be printed and tried; the reworked handle gets the same
-// neck on top.
-const neckBottom = seatZ - neckThreadLen - neckBaseT;
-revolve("handle_neck", [
-  [neckBoreD / 2, neckBottom],
-  [nutOD / 2, neckBottom],
+// The neck's two lugs, for the handle and for the test piece.
+function neckLugs(body: string, into: Cmd[] = cmds) {
+  for (const sx of [-1, 1])
+    into.push({
+      command: "solid.box",
+      params: {
+        length: lugR1 - lugR0,
+        width: lugW,
+        height: lugH + 0.5,
+        center: [(sx * (lugR0 + lugR1)) / 2, 0, r3(seatZ - 0.5 + (lugH + 0.5) / 2)],
+        operation: "join",
+        targets: [body],
+        name: `${body} lug ${sx > 0 ? "+" : "-"}x`,
+      },
+    });
+}
+const box = (name: string, x: [number, number], y: [number, number], z: [number, number], rest: Record<string, unknown>) =>
+  add("solid.box", {
+    length: r3(x[1] - x[0]),
+    width: r3(y[1] - y[0]),
+    height: r3(z[1] - z[0]),
+    center: [r3((x[0] + x[1]) / 2), r3((y[0] + y[1]) / 2), r3((z[0] + z[1]) / 2)],
+    name,
+    ...rest,
+  });
+
+// Handle. First the round parts as one body of revolution: the bottom screw,
+// a core, the 45 degree flare up to the collar, the neck's screw and the post.
+const coreR = outY / 2;
+revolve("handle", [
+  [1, rimZ],
+  [neckMale / 2, rimZ],
+  [neckMale / 2, rimZ + capThreadLen],
+  [coreR, rimZ + capThreadLen],
+  [coreR, collarZ - (nutOD / 2 - coreR)],
+  [nutOD / 2, collarZ],
   [nutOD / 2, seatZ - neckThreadLen],
   [neckMale / 2, seatZ - neckThreadLen],
   [neckMale / 2, seatZ],
   [postD / 2, seatZ],
   [postD / 2, floorZ - 0.8],
   [postD / 2 - 0.8, floorZ],
-  [neckBoreD / 2, floorZ],
+  [1, floorZ],
 ]);
 add("solid.thread", {
   face: [neckMale / 2, 0, seatZ - 2],
@@ -280,18 +366,194 @@ add("solid.thread", {
   designation: `M${neckMale}xPh${2 * pitch}P${pitch}`,
   modeled: true,
   tip: "start",
-  name: "handle_neck screw",
+  name: "handle neck screw",
 });
+add("solid.thread", {
+  face: [neckMale / 2, 0, rimZ + 5],
+  from: [neckMale / 2, 0, rimZ],
+  designation: `M${neckMale}xPh${2 * pitch}P${pitch}`,
+  modeled: true,
+  tip: "start",
+  name: "handle bottom screw",
+});
+neckLugs("handle");
+// The grip: a rectangle with its corners cut by a circle.
+add("solid.cylinder", {
+  diameter: 2 * outR,
+  height: r3(collarZ - (rimZ + capThreadLen)),
+  base: [0, 0, r3(rimZ + capThreadLen)],
+  operation: "new",
+  name: "handle grip round",
+  body_name: "handle_grip",
+});
+box("handle grip flats", [-outX / 2, outX / 2], [-outY / 2, outY / 2], [rimZ, collarZ + 1], { operation: "new", body_name: "handle_grip_box" });
+add("solid.combine", { target: "handle_grip", tools: ["handle_grip_box"], operation: "intersect", name: "handle grip shape" });
+add("solid.combine", { target: "handle", tools: ["handle_grip"], operation: "join", name: "handle grip joined" });
+// The cavity: the same rounded rectangle, narrowing at 45 degrees into the
+// neck's hole, so it has no flat ceiling to print.
+revolve("handle_cavity", [
+  [1, rimZ - 1],
+  [cavR, rimZ - 1],
+  [cavR, cavConeZ],
+  [neckBoreD / 2, cavConeZ + (cavR - neckBoreD / 2)],
+  [1, cavConeZ + (cavR - neckBoreD / 2)],
+]);
+add("solid.cylinder", {
+  diameter: neckBoreD,
+  height: r3(floorZ + 1 - (rimZ - 1)),
+  base: [0, 0, r3(rimZ - 1)],
+  operation: "join",
+  targets: ["handle_cavity"],
+  name: "handle cavity hole",
+});
+box("handle cavity flats", [-cavX / 2, cavX / 2], [-cavY / 2, cavY / 2], [rimZ - 2, floorZ + 2], { operation: "new", body_name: "handle_cavity_box" });
+add("solid.combine", { target: "handle_cavity", tools: ["handle_cavity_box"], operation: "intersect", name: "handle cavity shape" });
+add("solid.combine", { target: "handle", tools: ["handle_cavity"], operation: "cut", name: "handle cavity cut" });
+// Button hole in the front (+Y) wall.
+add("solid.cylinder", {
+  diameter: buttonHoleD,
+  height: hWall + 6,
+  base: [0, r3(cavY / 2 - 3), buttonZ],
+  axis: "Y",
+  operation: "cut",
+  targets: ["handle"],
+  name: "handle button hole",
+});
+// Windows: for the micro-USB plug (-X wall) and for the switch (+X wall).
+const usbY: [number, number] = [yPcb0 - 1.35 - 4.2, yPcb0 - 1.35 + 4.2];
+const usbZr: [number, number] = [usbZ - 7.5, usbZ + 7.5];
+const switchY: [number, number] = [yPcb0 - 1 - 3.5, yPcb0 - 1 + 3.5];
+const switchZr: [number, number] = [switchZ - 6.5, switchZ + 6.5];
+box("handle usb window", [-outX / 2 - 2, -cavX / 2 + 1], usbY, usbZr, { operation: "cut", targets: ["handle"] });
+box("handle switch window", [cavX / 2 - 1, outX / 2 + 2], switchY, switchZr, { operation: "cut", targets: ["handle"] });
+
+// Sled. A block, hollowed into a tray for the board, with a floor above it for
+// the sensor and a foot below it that the cap clamps against the rim.
+box("sled block", [-sledHalf, sledHalf], [yFloor0, yWallTop], [rimZ, boardTopZ + sledWall], { operation: "new", body_name: "sled" });
+box("sled sensor floor", [-sledHalf, sledHalf], [yFloor0, yFloorTop], [boardTopZ + sledWall, sledTop], { operation: "join", targets: ["sled"] });
+box("sled board pocket", [-pocketHalf, pocketHalf], [yFloorTop, yWallTop + 1], [boardZ0, boardTopZ], { operation: "cut", targets: ["sled"] });
+// The wall at the aerial end only reaches the top of the board, so the wires pass over it.
+box("sled top wall lowered", [-sledHalf - 1, sledHalf + 1], [yPcb1, yWallTop + 1], [boardTopZ, boardTopZ + sledWall + 1], { operation: "cut", targets: ["sled"] });
+// Ledges under the board's long edges, kept to the middle: near the ends the
+// socket, the switch and the EN button sit at the edge.
 for (const sx of [-1, 1])
-  add("solid.box", {
-    length: lugR1 - lugR0,
-    width: lugW,
-    height: lugH + 0.5,
-    center: [(sx * (lugR0 + lugR1)) / 2, 0, r3(seatZ - 0.5 + (lugH + 0.5) / 2)],
-    operation: "join",
-    targets: ["handle_neck"],
-    name: `handle_neck lug ${sx > 0 ? "+" : "-"}x`,
+  box(
+    `sled ledge ${sx > 0 ? "+" : "-"}x`,
+    sx > 0 ? [pocketHalf - 1.4, pocketHalf + 0.2] : [-pocketHalf - 0.2, -pocketHalf + 1.4],
+    [yFloorTop, yPcb0],
+    [boardZ0 + 20, boardTopZ - 16],
+    { operation: "join", targets: ["sled"] },
+  );
+// Two lips over the board's +X edge: the board is tilted in under them.
+for (const z of [boardZ0 + 35, boardZ0 + 62]) {
+  add("sketch.create", { plane: { origin: [0, 0, r3(z)], x_dir: [1, 0, 0], y_dir: [0, 1, 0] }, name: `sled lip ${r3(z)} outline` });
+  add("sketch.line", {
+    points: [
+      [pocketHalf + 0.1, yPcb1 + 0.2],
+      [pocketHalf - 1, yPcb1 + 1.3],
+      [pocketHalf - 1, yWallTop],
+      [pocketHalf + 0.1, yWallTop],
+    ].map(([x, y]) => [r3(x!), r3(y!)]),
+    closed: true,
   });
+  add("sketch.finish", {});
+  add("solid.extrude", { distance: 8, direction: "symmetric", operation: "join", targets: ["sled"], name: `sled lip ${r3(z)}` });
+}
+// Openings in the tray's sides for the socket (with room for the plug) and the switch.
+box("sled usb notch", [-sledHalf - 1, -8.5], [yFloor0 - 1, yWallTop + 1], [usbZr[0] - 0.5, usbZr[1] + 0.5], { operation: "cut", targets: ["sled"] });
+box("sled switch notch", [11, sledHalf + 1], [yFloorTop, yWallTop + 1], [switchZr[0] - 0.5, switchZr[1] + 0.5], { operation: "cut", targets: ["sled"] });
+// The sensor's place: a square with a low fence on three sides.
+const padZ0 = boardTopZ + sledWall + 1.5;
+for (const sx of [-1, 1])
+  box(
+    `sled pad fence ${sx > 0 ? "+" : "-"}x`,
+    sx > 0 ? [padSize / 2, padSize / 2 + 1.2] : [-padSize / 2 - 1.2, -padSize / 2],
+    [yFloorTop, yFloorTop + 1.5],
+    [padZ0, padZ0 + padSize],
+    { operation: "join", targets: ["sled"] },
+  );
+box("sled pad fence top", [-padSize / 2 - 1.2, padSize / 2 + 1.2], [yFloorTop, yFloorTop + 1.5], [padZ0 + padSize, padZ0 + padSize + 1.2], { operation: "join", targets: ["sled"] });
+// Foot: a disc under the rim, flat where the sled lies on the printer's bed,
+// with a hole to hook a finger in when pulling the sled out.
+add("solid.cylinder", {
+  diameter: 2 * sledFootR,
+  height: sledFootT,
+  base: [0, 0, r3(rimZ - sledFootT)],
+  operation: "join",
+  targets: ["sled"],
+  name: "sled foot",
+});
+box("sled foot flat", [-30, 30], [-30, yFloor0], [rimZ - sledFootT - 1, rimZ + 1], { operation: "cut", targets: ["sled"] });
+add("solid.cylinder", {
+  diameter: 16,
+  height: sledFootT + 2,
+  base: [0, 8, r3(rimZ - sledFootT - 1)],
+  operation: "cut",
+  targets: ["sled"],
+  name: "sled finger hole",
+});
+// Trim the sled to the cavity's rounded corners (the foot stays wider).
+add("solid.cylinder", {
+  diameter: 2 * (cavR - sledGap),
+  height: r3(sledTop + 1 - (rimZ - 0.01)),
+  base: [0, 0, r3(rimZ - 0.01)],
+  operation: "new",
+  name: "sled envelope",
+  body_name: "sled_env",
+});
+add("solid.cylinder", {
+  diameter: 2 * sledFootR + 2,
+  height: sledFootT + 1,
+  base: [0, 0, r3(rimZ - sledFootT - 1)],
+  operation: "join",
+  targets: ["sled_env"],
+  name: "sled envelope foot",
+});
+add("solid.combine", { target: "sled", tools: ["sled_env"], operation: "intersect", name: "sled trimmed to the cavity" });
+
+// End cap: a cup with the nut's thread. It presses the sled's foot against the rim.
+revolve("end_cap", [
+  [3, capBottom],
+  [nutOD / 2 - 1, capBottom],
+  [nutOD / 2, capBottom + 1],
+  [nutOD / 2, capTop - 1],
+  [nutOD / 2 - 1, capTop],
+  [neckFemaleBore / 2, capTop],
+  [neckFemaleBore / 2, capFloorTop],
+  [3, capFloorTop],
+]);
+add("solid.thread", {
+  face: [neckFemaleBore / 2, 0, capTop - 2],
+  from: [neckFemaleBore / 2, 0, capTop],
+  designation: `M${neckFemale}xPh${2 * pitch}P${pitch}`,
+  modeled: true,
+  name: "end_cap thread",
+});
+add("solid.cylinder", {
+  diameter: 8,
+  height: capFloorT,
+  base: [0, 0, r3(capBottom)],
+  operation: "join",
+  targets: ["end_cap"],
+  name: "end_cap floor centre",
+});
+// Turned so the drawn threads mesh with the handle's. (Checked: clear from 100
+// to 124 degrees, overlapping at 0, 45, 90 and 135.)
+add("solid.move", { bodies: ["end_cap"], axis: [0, 0, 1], angle: "112 deg", origin: [0, 0, 0], name: "end_cap turned to mesh" });
+
+// Reference bodies (not printed): board, cell with its holder, button, sensor.
+box("ref_board plate", [-boardW / 2, boardW / 2], [yPcb0, yPcb1], [boardZ0 + 0.3, boardZ0 + 0.3 + boardL], { operation: "new", body_name: "ref_board" });
+box("ref_cell block", [-10.5, 10.5], [yPcb1, yPcb1 + cellSideH], [boardZ0 + 5, boardZ0 + 5 + 78], { operation: "new", body_name: "ref_cell" });
+add("solid.cylinder", {
+  diameter: 16,
+  height: 15 + hWall + 2,
+  base: [0, r3(cavY / 2 - 15), buttonZ],
+  axis: "Y",
+  operation: "new",
+  name: "ref_button body",
+  body_name: "ref_button",
+});
+box("ref_sensor plate", [-8, 8], [yFloorTop, yFloorTop + 3], [padZ0 + 0.8, padZ0 + 0.8 + sensorL], { operation: "new", body_name: "ref_sensor" });
 
 // Upper shaft half: nut at the bottom, the same screw again at the top.
 revolve("shell_upper", [
@@ -407,7 +669,7 @@ add("solid.cylinder", {
 });
 
 // Print plate: the same parts, each stood on its print face and spread out.
-const printed = ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle_neck"];
+const printed = ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle", "sled", "end_cap"];
 const plate: Cmd[] = [
   ...cmds,
   { command: "solid.move", params: { bodies: ["shell_lower"], translate: [-60, 45, -seatZ], name: "plate shell_lower" } },
@@ -416,7 +678,13 @@ const plate: Cmd[] = [
     command: "solid.move",
     params: { bodies: ["union_nut"], axis: [1, 0, 0], angle: "180 deg", origin: [0, 0, nutTop], translate: [100, 45, -nutTop], name: "plate union_nut" },
   },
-  { command: "solid.move", params: { bodies: ["handle_neck"], translate: [100, -20, -neckBottom], name: "plate handle_neck" } },
+  { command: "solid.move", params: { bodies: ["handle"], translate: [100, -20, r3(-rimZ)], name: "plate handle" } },
+  // The sled is laid on its floor.
+  {
+    command: "solid.move",
+    params: { bodies: ["sled"], axis: [1, 0, 0], angle: "90 deg", origin: [0, 0, 0], translate: [160, 0, r3(-yFloor0)], name: "plate sled" },
+  },
+  { command: "solid.move", params: { bodies: ["end_cap"], translate: [100, -80, r3(-capBottom)], name: "plate end_cap" } },
   { command: "solid.move", params: { bodies: ["shell_upper"], translate: [-60, -10, -lowShoulder], name: "plate shell_upper" } },
   { command: "solid.move", params: { bodies: ["star_top"], translate: [20, 30, -collarBottom], name: "plate star_top" } },
   { command: "solid.move", params: { bodies: ["jewel_carrier"], translate: [20, -35, -(shaftTop - carrierPlug)], name: "plate jewel_carrier" } },
@@ -427,29 +695,26 @@ add("appearance.assign", { bodies: ["shell_lower", "shell_upper"], color: "#bfee
 add("appearance.assign", { bodies: ["star_top"], color: "#f5c04a", opacity: 0.45 });
 add("appearance.assign", { bodies: ["jewel_carrier"], color: "#f2f2f2" });
 add("appearance.assign", { bodies: ["union_nut"], color: "#e2a53a" });
-add("appearance.assign", { bodies: ["handle_neck"], color: "#4a4f57" });
+add("appearance.assign", { bodies: ["handle"], color: "#4a4f57", opacity: 0.45 });
+add("appearance.assign", { bodies: ["end_cap"], color: "#e2a53a" });
+add("appearance.assign", { bodies: ["sled"], color: "#d8dde3" });
+add("appearance.assign", { bodies: ["ref_board"], color: "#1f6b3a" });
+add("appearance.assign", { bodies: ["ref_cell"], color: "#3f8fd6" });
+add("appearance.assign", { bodies: ["ref_button", "ref_sensor"], color: "#b0392e" });
 add("appearance.assign", { bodies: ["ref_led_matrix"], color: "#2b2b2b" });
 add("appearance.assign", { bodies: ["ref_led_jewel"], color: "#111111" });
 
 // One component per part, so the design opens as an assembly.
 add("component.from_bodies", {
-  bodies: ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle_neck", "ref_led_matrix", "ref_led_jewel"],
+  bodies: ["shell_lower", "shell_upper", "star_top", "jewel_carrier", "union_nut", "handle", "sled", "end_cap", "ref_led_matrix", "ref_led_jewel", "ref_board", "ref_cell", "ref_button", "ref_sensor"],
 });
 
 const dir = import.meta.dir;
 
-// The base: the handle, battery door, end cap and USB-C carrier of the earlier
-// Light-staff design ("Grip assembly"), exported once from Light-staff.sc to
-// handle-base.step. It is only a stand-in to show the wand's size: it is not
-// made for the T-Energy board, the button or the neck above, and is not
-// printed. It is moved down so its top meets the bottom of the neck.
-const baseBodies = ["handle", "battery_door", "end_cap", "usb_carrier"];
-const oldHandleTop = 142.6;
-add("file.insert_step", { path: `${dir}/handle-base.step`, name: "base" });
-add("solid.move", { bodies: baseBodies, translate: [0, 0, r3(neckBottom - oldHandleTop)], name: "stand-in base under the neck" });
-add("appearance.assign", { bodies: baseBodies, color: "#4a4f57", opacity: 0.5 });
-add("inspect.interference", { bodies: ["shell_lower", "shell_upper", "union_nut", "handle_neck", "star_top", "jewel_carrier"] });
-add("inspect.measure", { bodies: ["shell_lower", "union_nut", "handle_neck"], summary: true });
+add("inspect.interference", {
+  bodies: ["shell_lower", "shell_upper", "union_nut", "handle", "sled", "end_cap", "star_top", "jewel_carrier", "ref_board", "ref_cell", "ref_button", "ref_sensor"],
+});
+add("inspect.measure", { bodies: ["handle", "sled", "end_cap", "union_nut"], summary: true });
 
 await Bun.write(`${dir}/wand-tube-star.json`, JSON.stringify({ commands: cmds }, null, 1));
 console.log(
@@ -478,42 +743,6 @@ const print = await $`solidcraft-cli run ${dir}/print/plate.json --results --jso
   .nothrow()
   .quiet();
 console.log(print.exitCode === 0 ? "3MF written" : `3MF FAILED\n${print.stderr.toString()}`);
-
-// Plate 2: the base, in the print orientations of the Light-staff project.
-// The handle stands on its butt, the cap on its rim and the USB-C carrier on
-// its flange, as they sit in the assembly. The battery door is turned a
-// quarter turn about X so its outer (+Y) face is on the bed.
-const doorOuterY = 16.4;
-const doorMidZ = (13.1 + 123.85) / 2;
-const basePlate: Cmd[] = [
-  { command: "solid.move", params: { bodies: ["handle"], translate: [-45, 0, 0], name: "plate handle" } },
-  {
-    command: "solid.move",
-    params: {
-      bodies: ["battery_door"],
-      axis: [1, 0, 0],
-      angle: "-90 deg",
-      origin: [0, 0, 0],
-      translate: [5, r3(-doorMidZ), doorOuterY],
-      name: "plate battery_door",
-    },
-  },
-  { command: "solid.move", params: { bodies: ["end_cap"], translate: [50, 30, 7], name: "plate end_cap" } },
-  { command: "solid.move", params: { bodies: ["usb_carrier"], translate: [50, -20, 4.38], name: "plate usb_carrier" } },
-  { command: "inspect.measure", params: { bodies: baseBodies, summary: true } },
-  { command: "inspect.interference", params: { bodies: baseBodies } },
-  { command: "file.export_3mf", params: { path: `${dir}/print/plate_2_base.3mf`, bodies: baseBodies, quality: "fine" } },
-  ...baseBodies.map((body) => ({
-    command: "file.export_3mf",
-    params: { path: `${dir}/print/${body}.3mf`, bodies: [body], quality: "fine" },
-  })),
-];
-await Bun.write(`${dir}/print/base-plate.json`, JSON.stringify({ commands: basePlate }, null, 1));
-const basePrint =
-  await $`solidcraft-cli run ${dir}/print/base-plate.json --in ${dir}/handle-base.step --results --json-out ${dir}/print/.base-plate-results.json`
-    .nothrow()
-    .quiet();
-console.log(basePrint.exitCode === 0 ? "base plate written" : `base plate FAILED\n${basePrint.stderr.toString()}`);
 
 // Test piece: a 30 mm slice of the shaft with the real bore and the real screw
 // on top. Slide it over the rolled matrix to check the roll fits, and screw
@@ -585,10 +814,41 @@ const footTest: Cmd[] = [
   { command: "solid.revolve", params: { axis: "Z", operation: "new", name: "foot_test body", body_name: "foot_test" } },
 ];
 footSlots("foot_test", footTest);
+// And the handle's neck on a flat base, to go with it.
+const neckBottom = seatZ - neckThreadLen - neckBaseT;
+revolve(
+  "handle_neck",
+  [
+    [neckBoreD / 2, neckBottom],
+    [nutOD / 2, neckBottom],
+    [nutOD / 2, seatZ - neckThreadLen],
+    [neckMale / 2, seatZ - neckThreadLen],
+    [neckMale / 2, seatZ],
+    [postD / 2, seatZ],
+    [postD / 2, floorZ - 0.8],
+    [postD / 2 - 0.8, floorZ],
+    [neckBoreD / 2, floorZ],
+  ],
+  footTest,
+);
+footTest.push({
+  command: "solid.thread",
+  params: {
+    face: [neckMale / 2, 0, seatZ - 2],
+    from: [neckMale / 2, 0, seatZ],
+    designation: `M${neckMale}xPh${2 * pitch}P${pitch}`,
+    modeled: true,
+    tip: "start",
+    name: "handle_neck screw",
+  },
+});
+neckLugs("handle_neck", footTest);
 footTest.push(
   { command: "solid.move", params: { bodies: ["foot_test"], translate: [0, 0, -seatZ], name: "plate foot_test" } },
+  { command: "solid.move", params: { bodies: ["handle_neck"], translate: [60, 0, -neckBottom], name: "plate handle_neck" } },
   { command: "inspect.measure", params: { summary: true } },
   { command: "file.export_3mf", params: { path: `${dir}/print/foot_test.3mf`, bodies: ["foot_test"], quality: "fine" } },
+  { command: "file.export_3mf", params: { path: `${dir}/print/handle_neck.3mf`, bodies: ["handle_neck"], quality: "fine" } },
 );
 await Bun.write(`${dir}/print/foot-test.json`, JSON.stringify({ commands: footTest }, null, 1));
 const footRun = await $`solidcraft-cli run ${dir}/print/foot-test.json --results --json-out ${dir}/print/.foot-results.json`

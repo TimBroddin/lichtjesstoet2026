@@ -498,17 +498,42 @@ What follows from that for the electronics:
   - A ring nut, 50 mm across and 14.5 mm tall, is slid over the shaft from
     above (its hole clears the mid joint) and screwed onto the neck. Only
     the nut turns.
-  - The neck is drawn as a piece of its own (`handle_neck`); the reworked
-    handle gets the same neck on top. `foot_test` is the bottom 25 mm of the
-    lower half, to try the joint in a short print. Not printed yet.
+  - `handle_neck` and `foot_test` are two short test pieces (the neck on a
+    flat base, and the bottom 25 mm of the lower half) to try the joint
+    before the long prints. Not printed yet.
   - Pictures: `cad/wand-joint.png` and `cad/wand-joint-cut.png`.
-- The handle itself is not redrawn yet. The handle in the model is the old
-  one from the Light-staff design, shown only for size. Proposed layout for
-  the new one (not agreed): the board with its cell, the motion sensor and
-  the plugs sit on a printed sled that is wired on the bench and then slid
-  in from the bottom; the sensor lies flat on the sled above the board with
-  its X arrow toward the tip, in a pocket of about 30 × 24 mm; the button is
-  in the handle's wall. It needs the board's and the button's measurements.
+- The handle was drawn on 4 December (Tim: "ok, create the design"), as
+  three printed parts. Not printed yet. Pictures: `cad/wand-handle-cut.png`,
+  `cad/wand-handle-front.png`, `cad/wand-handle-back.png`.
+  - **Handle:** a grip of 38 × 34 mm with rounded corners, the neck on top
+    and a screw at the bottom, about 158 mm from bottom rim to the top of
+    the post. Inside is one straight cavity of 33.2 × 29.2 mm, open at the
+    bottom. Walls are 2.4 mm.
+  - **Sled:** a tray for the board with a floor above it for the sensor. The
+    board lies chip side down on two ledges, 4 mm above the floor, with the
+    cell toward the front of the handle and the aerial end up. Two lips hold
+    one long edge; the board is tilted in under them. Everything is wired on
+    the bench, then the sled is slid in from the bottom. It has a foot with
+    a finger hole to pull it out.
+  - **End cap:** screws onto the bottom with the same thread as the nut and
+    clamps the sled's foot against the rim. Only the cap turns.
+  - **Sensor:** on the sled above the board, in a fenced square of 22.6 mm,
+    stuck down flat with its X arrow toward the tip.
+  - **Button:** in a 16.2 mm hole in the front wall, 104 mm above the
+    model's zero, above the board. Its nut is put on from inside, through
+    the 24 mm hole in the neck. The button's depth is still an assumption
+    (15 mm); the model leaves about 4 mm between it and the sensor.
+  - **USB and switch:** a window of 15 × 8.4 mm in one side wall for the
+    micro-USB plug and one of 13 × 7 mm in the other for the switch, both
+    just above the cap. Their positions come from Tim's two photos (socket
+    12.5 mm and switch 10 mm from the board's bottom end), not from a
+    measurement.
+  - **Cell:** charged through the USB window. To swap it, unscrew the cap
+    and pull the sled; the button's wires and the panel's lead need about
+    10 cm of slack for that.
+  - Assumed and to be checked on the first print: 20.3 mm from the board to
+    the top of the cell (from Tim's 25 mm overall), and the socket and
+    switch positions. The sled alone is a short print and checks both.
 - Wires are soldered straight into the holes of the board and the sensor.
   No pin headers on either: headers add about 9 mm of height and wires
   pushed onto pins shake loose.

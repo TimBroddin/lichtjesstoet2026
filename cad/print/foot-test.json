@@ -97,6 +97,125 @@
    }
   },
   {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "handle_neck section"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      12,
+      122.2
+     ],
+     [
+      25,
+      122.2
+     ],
+     [
+      25,
+      126.2
+     ],
+     [
+      22.5,
+      126.2
+     ],
+     [
+      22.5,
+      136.2
+     ],
+     [
+      14.6,
+      136.2
+     ],
+     [
+      14.6,
+      147.4
+     ],
+     [
+      13.8,
+      148.2
+     ],
+     [
+      12,
+      148.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "new",
+    "name": "handle_neck body",
+    "body_name": "handle_neck"
+   }
+  },
+  {
+   "command": "solid.thread",
+   "params": {
+    "face": [
+     22.5,
+     0,
+     134.2
+    ],
+    "from": [
+     22.5,
+     0,
+     136.2
+    ],
+    "designation": "M45xPh4P2",
+    "modeled": true,
+    "tip": "start",
+    "name": "handle_neck screw"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 3.5,
+    "width": 5,
+    "height": 3.1,
+    "center": [
+     -18.75,
+     0,
+     137.25
+    ],
+    "operation": "join",
+    "targets": [
+     "handle_neck"
+    ],
+    "name": "handle_neck lug -x"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 3.5,
+    "width": 5,
+    "height": 3.1,
+    "center": [
+     18.75,
+     0,
+     137.25
+    ],
+    "operation": "join",
+    "targets": [
+     "handle_neck"
+    ],
+    "name": "handle_neck lug +x"
+   }
+  },
+  {
    "command": "solid.move",
    "params": {
     "bodies": [
@@ -111,6 +230,20 @@
    }
   },
   {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "handle_neck"
+    ],
+    "translate": [
+     60,
+     0,
+     -122.19999999999999
+    ],
+    "name": "plate handle_neck"
+   }
+  },
+  {
    "command": "inspect.measure",
    "params": {
     "summary": true
@@ -122,6 +255,16 @@
     "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/foot_test.3mf",
     "bodies": [
      "foot_test"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/handle_neck.3mf",
+    "bodies": [
+     "handle_neck"
     ],
     "quality": "fine"
    }
