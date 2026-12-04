@@ -530,7 +530,17 @@ What follows from that for the electronics:
     measurement.
   - **Cell:** charged through the USB window. To swap it, unscrew the cap
     and pull the sled; the button's wires and the panel's lead need about
-    10 cm of slack for that.
+    10 cm of slack for that. That gives the wire lengths: about 18 cm for
+    each button wire and about 20 cm for the plug piece soldered to the
+    board (from the model, with the hole positions taken from a photo).
+  - **Assembly order** (from the model, not tried): solder the board, the
+    sensor and the Jewel on the bench and test them there; board and sensor
+    onto the sled; plug piece and button wires up through the handle, the
+    button's nut over its two wires; button wires out through the button
+    hole; cell in, sled in, cap on; solder the button outside the hole, push
+    it in and tighten the nut through the neck; matrix into the lower shaft
+    half, plug it in above the post, shaft onto the post, ring nut on; upper
+    half on; Jewel in its carrier, plugged in, star on.
   - Assumed and to be checked on the first print: 20.3 mm from the board to
     the top of the cell (from Tim's 25 mm overall), and the socket and
     switch positions.
