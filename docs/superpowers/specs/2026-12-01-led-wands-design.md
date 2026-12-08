@@ -355,11 +355,14 @@ out of range or never built, they behave exactly as described above.
 | MPU-6050 VCC, GND, SDA, SCL | 3V3, GND, GPIO 21, GPIO 22 |
 | Button, two pins | GPIO 33 and GND (internal pull-up) |
 
-The sensor's two data wires (SDA and SCL) may be soldered either way round.
-The firmware looks for the sensor on 21 and 22 both ways and uses whichever
-answers (added 8 December: the third board had them swapped, and there is
-nothing in the house to desolder with). The button's two wires can also go
-either way.
+One board is an exception. On wand 2 (hardware address B4:8A:0A:80:F6:48,
+USB serial 5644017567) the sensor's two data wires are soldered the other
+way round: the SDA wire is on 22 and the SCL wire on 21. There is nothing in
+the house to desolder with, so on 8 December Tim chose to leave the wires and
+have the firmware use the two pins swapped on this board only. The list of
+such boards is in `firmware/src/hw/imu.cpp`. Every other board must be wired
+as in the table; a swap there shows up as "sensor not found", and the test
+program then reports that the sensor answers with the wires swapped.
 
 Tim measured the board on 4 December: 91 × 29 mm, and 25 mm high with a
 cell in it. His photos show two rows of 20 holes. From the aerial end, on

@@ -29,7 +29,7 @@ static bool haveImu = false;
 static void findSensor() {
   haveImu = imuBegin();
   if (haveImu) {
-    Serial.printf("Motion sensor found%s\n", imuWiresSwapped() ? " (its two data wires are the other way round, which is fine)" : "");
+    Serial.printf("Motion sensor found%s\n", imuWiresSwapped() ? " (this board is listed as having its two data wires swapped)" : "");
     return;
   }
   Wire.end();
@@ -71,7 +71,7 @@ void setup() {
   batteryBegin();
   haveImu = imuBegin();
   Serial.printf("\nBring-up. Motion sensor %s%s\n", haveImu ? "found" : "NOT found",
-                haveImu && imuWiresSwapped() ? " (its two data wires are the other way round, which is fine)" : "");
+                haveImu && imuWiresSwapped() ? " (this board is listed as having its two data wires swapped)" : "");
 }
 
 void loop() {
