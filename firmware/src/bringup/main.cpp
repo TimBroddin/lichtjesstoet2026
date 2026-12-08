@@ -4,6 +4,8 @@
 //   Star   the star red, then green, blue, white
 //   Count  one white pixel walking round the ring at the handle
 //   Load   everything white (the power cap dims it): measure the current
+// While the button is held, the panel and the star are green instead, so the
+// button can be checked without a computer.
 // It prints the phase, the cell voltage and the motion sensor once a second.
 #include <Arduino.h>
 
@@ -51,6 +53,12 @@ void loop() {
     s.fill({255, 255, 255, 255});
   }
 
+  const bool buttonDown = digitalRead(PIN_BUTTON) == LOW;
+  if (buttonDown) {
+    f.fill({0, 40, 0});
+    s.fill({0, 120, 0, 0});
+  }
+
   encodeWire(f, s, WIRE_FORMAT, wire);
   const uint32_t wantedUa = estimateUa(wire, WIRE_BYTES, POWER_MODEL);
   const uint8_t cap = capScale(wire, WIRE_BYTES, POWER_MODEL);
@@ -62,7 +70,7 @@ void loop() {
     Serial.printf("%-5s  cell %u mV (read under load)  wanted %lu mA, cap %u/255 -> %lu mA  button %s", NAMES[phase],
                   batteryReadMv(), (unsigned long)(wantedUa / 1000), cap,
                   (unsigned long)(estimateUa(wire, WIRE_BYTES, POWER_MODEL) / 1000),
-                  digitalRead(PIN_BUTTON) == LOW ? "DOWN" : "up");
+                  buttonDown ? "DOWN" : "up");
     ImuSample m;
     if (haveImu && imuRead(m)) Serial.printf("  accel %.2f %.2f %.2f g  gyro %.0f %.0f %.0f", m.ax, m.ay, m.az, m.gx, m.gy, m.gz);
     Serial.println();
