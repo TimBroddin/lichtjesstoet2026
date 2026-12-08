@@ -5,7 +5,9 @@
 #include "config.h"
 
 void batteryBegin() {
-  pinMode(PIN_BATTERY, INPUT);
+  // The first read sets the pin up as an analogue input. Asking for the
+  // attenuation before that only logs an error on this Arduino core.
+  analogRead(PIN_BATTERY);
   analogSetPinAttenuation(PIN_BATTERY, ADC_11db);
 }
 
