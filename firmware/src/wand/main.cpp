@@ -21,6 +21,7 @@
 #include "../hw/settings.h"
 #include "config.h"
 #include "motion.h"
+#include "output.h"
 #include "power.h"
 #include "wand.h"
 #include "wire_bytes.h"
@@ -29,6 +30,7 @@ static Wand* wand = nullptr;
 static MotionTracker tracker;
 static WandOutputs out;
 static uint8_t wire[WIRE_BYTES];
+static uint8_t fadeWire[WIRE_BYTES];  // working space for a fade
 static bool haveImu = false;
 static bool haveRadio = false;
 static int32_t batteryMv = -1;   // a reading not yet given to the wand
@@ -127,10 +129,12 @@ void loop() {
   const uint8_t rxCount = haveRadio ? radioTake(rx, 8) : 0;
 
   // For testing without a button: 's' on the serial line is a short press,
-  // 'l' a long one, 'o' the three-second hold for lights off.
+  // 'l' a long one, 'o' the three-second hold for lights off. 'r' is the wand
+  // being raised, for a board without a sensor.
   static uint32_t fakePressUntil = 0;
   while (Serial.available()) {
     const int c = Serial.read();
+    if (c == 'r') motion.raise = true;
     if (c == 's') fakePressUntil = now + 150;
     if (c == 'l') fakePressUntil = now + LONG_PRESS_MS + 300;
     if (c == 'o') fakePressUntil = now + OFF_PRESS_MS + 300;
@@ -147,10 +151,7 @@ void loop() {
 
   // The cap first, then the light level: the cap alone already dims a full
   // frame to about a tenth, so a level applied before it would change nothing.
-  encodeWire(out.frame, out.star, WIRE_FORMAT, wire);
-  lastCap = capScale(wire, WIRE_BYTES, POWER_MODEL);
-  scaleWire(wire, WIRE_BYTES, lastCap);
-  scaleWire(wire, WIRE_BYTES, out.brightness);
+  lastCap = buildWire(out, WIRE_FORMAT, POWER_MODEL, wire, fadeWire);
   ledShow(wire);
 
   for (uint8_t i = 0; i < out.txCount; i++) radioSend(out.tx[i]);
@@ -160,9 +161,9 @@ void loop() {
   frames++;
   if (now - lastReportMs >= 1000) {
     const Settings s = wand->settings();
-    Serial.printf("%s  %s  colour %u  wands %u  light %u  battery %s  cap %u  level %u  up %.2f shake %.2f  %lu fps\n",
+    Serial.printf("%s  %s  colour %u  wands %u  light %u  battery %s  cap %u  level %u  up %.2f move %.2f twist %.0f  %lu fps\n",
                   EFFECTS[s.effect]->name, s.solo ? "solo" : "together", s.colourIndex, wand->wandCount(now), wand->light(),
-                  levelName(wand->batteryLevel()), lastCap, out.brightness, motion.up, motion.shake, (unsigned long)frames);
+                  levelName(wand->batteryLevel()), lastCap, out.brightness, motion.up, motion.movement, motion.twist, (unsigned long)frames);
     frames = 0;
     lastReportMs = now;
   }

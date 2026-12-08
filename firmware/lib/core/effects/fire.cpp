@@ -36,7 +36,7 @@ static Rgb heatColour(uint8_t h) {
   return {ramp, 0, 0};
 }
 
-static void render(const EffectInput& in, Frame& out) {
+static void render(const EffectInput& in, Frame& out, Star&) {
   owed += in.dtMs;
   for (uint32_t n = 0; owed >= STEP_MS && n < STEPS_MAX; n++, owed -= STEP_MS) step();
   if (owed >= STEP_MS) owed = 0;

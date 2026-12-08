@@ -31,6 +31,10 @@ Rgb added(Rgb a, Rgb b) {
   return {sat8((uint16_t)a.r + b.r), sat8((uint16_t)a.g + b.g), sat8((uint16_t)a.b + b.b)};
 }
 
+static uint8_t mix8(uint8_t a, uint8_t b, uint8_t k) { return (uint8_t)(((uint16_t)a * (255 - k) + (uint16_t)b * k + 127) / 255); }
+Rgb mix(Rgb a, Rgb b, uint8_t k) { return {mix8(a.r, b.r, k), mix8(a.g, b.g, k), mix8(a.b, b.b, k)}; }
+Rgbw mix(Rgbw a, Rgbw b, uint8_t k) { return {mix8(a.r, b.r, k), mix8(a.g, b.g, k), mix8(a.b, b.b, k), mix8(a.w, b.w, k)}; }
+
 // red, orange, yellow, green, cyan, blue, purple, pink
 static const uint8_t PALETTE_HUES[PALETTE_SIZE] = {0, 20, 42, 85, 128, 160, 192, 224};
 

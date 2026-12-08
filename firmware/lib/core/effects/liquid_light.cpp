@@ -1,4 +1,5 @@
-// Light that pools at the low end and sloshes when the wand is tipped or shaken.
+// Light that pools at the low end and sloshes when the wand is tipped. Moving
+// the wand only ripples its surface a little.
 #include <cmath>
 
 #include "effect.h"
@@ -10,14 +11,14 @@ static const float DAMPING = 5.0f;  // per s
 
 static float low;  // where the liquid's lower edge is, in LEDs from the handle
 static float speed;
-static Rng rng;
+static float ripple;  // movement, smoothed
 static uint32_t owed;
 static bool placed;
 
-static void reset(uint32_t seed) {
-  rng.seed(seed);
+static void reset(uint32_t) {
   owed = 0;
   speed = 0;
+  ripple = 0;
   placed = false;
 }
 
@@ -28,8 +29,8 @@ static float restingPlace(float up) {
 
 static void step(const Motion& m) {
   const float dt = STEP_MS / 1000.0f;
-  float acc = SPRING * (restingPlace(m.up) - low) - DAMPING * speed;
-  acc += (rng.unit() - 0.5f) * m.shake * 900.0f;
+  const float acc = SPRING * (restingPlace(m.up) - low) - DAMPING * speed;
+  ripple += ((m.movement > 1 ? 1 : m.movement < 0 ? 0 : m.movement) - ripple) * 0.05f;
   speed += acc * dt;
   low += speed * dt;
   if (low < -1) {
@@ -42,7 +43,7 @@ static void step(const Motion& m) {
   }
 }
 
-static void render(const EffectInput& in, Frame& out) {
+static void render(const EffectInput& in, Frame& out, Star&) {
   if (!placed) {
     low = restingPlace(in.motion.up);
     placed = true;
@@ -51,8 +52,9 @@ static void render(const EffectInput& in, Frame& out) {
   for (uint32_t n = 0; owed >= STEP_MS && n < STEPS_MAX; n++, owed -= STEP_MS) step(in.motion);
   if (owed >= STEP_MS) owed = 0;
 
-  // The surface is never quite still: both edges breathe 1.5 LEDs over 3 s.
-  const float breath = 1.5f * sinf((float)(in.timeMs % 3000) * (6.2831853f / 3000.0f));
+  // The surface is never quite still: both edges breathe 1.5 LEDs over 3 s,
+  // and up to 1 LED more while the wand moves.
+  const float breath = (1.5f + ripple) * sinf((float)(in.timeMs % 3000) * (6.2831853f / 3000.0f));
   const float from = low - breath, to = low + LENGTH + breath;
   for (uint8_t along = 0; along < ALONG; along++) {
     // How much of this ring is under the surface, 0 .. 1.
@@ -67,4 +69,4 @@ static void render(const EffectInput& in, Frame& out) {
   }
 }
 
-const Effect LIQUID_LIGHT = {"liquid light", "liq", reset, render};
+const Effect LIQUID_LIGHT = {"liquid light", "liquid", reset, render};

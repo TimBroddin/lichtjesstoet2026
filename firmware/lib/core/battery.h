@@ -16,5 +16,6 @@ class Battery {
   BatteryLevel level_ = BatteryLevel::Normal;
 };
 
-// For the remote: 0 at BATTERY_DARK_MV, 100 at 4100 mV.
+// For the remote: 0 at BATTERY_DARK_MV, 100 at 4100 mV, along the curve of a
+// real cell in between.
 uint8_t batteryPercent(uint16_t millivolts);

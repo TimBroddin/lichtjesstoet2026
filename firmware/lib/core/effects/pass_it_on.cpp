@@ -7,7 +7,7 @@ static const int BAND = 10;
 
 static void reset(uint32_t) {}
 
-static void render(const EffectInput& in, Frame& out) {
+static void render(const EffectInput& in, Frame& out, Star&) {
   const uint8_t count = in.wandCount ? in.wandCount : 1;
   const uint32_t cycleMs = (uint32_t)count * SLOT_MS;
   const uint32_t t = in.timeMs % cycleMs;

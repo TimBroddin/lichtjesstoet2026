@@ -19,6 +19,9 @@ Rgb dim(Rgb c, uint8_t scale);
 Rgb lighter(Rgb a, Rgb b);
 // a + b per channel, stopping at 255.
 Rgb added(Rgb a, Rgb b);
+// Between a and b: k = 0 gives a, 255 gives b.
+Rgb mix(Rgb a, Rgb b, uint8_t k);
+Rgbw mix(Rgbw a, Rgbw b, uint8_t k);
 
 // The colours a girl can pick for her wand.
 constexpr uint8_t PALETTE_SIZE = 8;

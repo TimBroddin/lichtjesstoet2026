@@ -27,11 +27,37 @@ void Wand::startEffect() {
   EFFECTS[settings_.effect]->reset((uint32_t)(mac_[3] << 16 | mac_[4] << 8 | mac_[5]) ^ (starts_ * 2654435761u));
 }
 
-void Wand::nextEffect() {
-  settings_.effect = (uint8_t)((settings_.effect + 1) % EFFECT_COUNT);
-  sync_.localEffect(settings_.effect);
+// Goes to another effect, softly: the fade starts from the effect just left,
+// also when one was still running.
+void Wand::changeEffect(uint8_t to, uint32_t nowMs) {
+  if (to != settings_.effect) {
+    fading_ = true;
+    fadeFrom_ = (int8_t)settings_.effect;
+    fadeStartMs_ = nowMs;
+  }
+  settings_.effect = to;
   startEffect();
   changed_ = true;
+}
+
+void Wand::renderEffect(const EffectInput& in, uint32_t nowMs, WandOutputs& out) {
+  const Rgb glow = dim(ownColour(), 128);
+  out.star.fill({glow.r, glow.g, glow.b, 0});
+  EFFECTS[settings_.effect]->render(in, out.frame, out.star);
+  if (!fading_) return;
+  const uint32_t elapsed = nowMs - fadeStartMs_;
+  if (elapsed >= FADE_MS) {
+    fading_ = false;
+    return;
+  }
+  out.fadeMix = (uint8_t)(255 * elapsed / FADE_MS);
+  if (fadeFrom_ == FROM_BLACK) {
+    out.fadeFrame.fill({0, 0, 0});
+    out.fadeStar.fill({0, 0, 0, 0});
+  } else {
+    out.fadeStar.fill({glow.r, glow.g, glow.b, 0});
+    EFFECTS[fadeFrom_]->render(in, out.fadeFrame, out.fadeStar);
+  }
 }
 
 void Wand::setSolo(bool solo, uint32_t nowMs) {
@@ -46,11 +72,7 @@ void Wand::onReceived(const Received& r, uint32_t nowMs, bool dark) {
   switch (r.msg.type) {
     case MsgType::Heartbeat:
       if (r.msg.heartbeat.effect >= EFFECT_COUNT) return;
-      if (sync_.onHeartbeat(r.from, r.msg.heartbeat, nowMs)) {
-        settings_.effect = sync_.effect();
-        startEffect();
-        changed_ = true;
-      }
+      if (sync_.onHeartbeat(r.from, r.msg.heartbeat, nowMs)) changeEffect(sync_.effect(), nowMs);
       return;
     case MsgType::Pulse:
       if (seen_.isNew(r.from, r.msg.pulse.id, nowMs)) pulses_.start(r.msg.pulse.colour, nowMs);
@@ -61,7 +83,10 @@ void Wand::onReceived(const Received& r, uint32_t nowMs, bool dark) {
       if (!seen_.isNew(r.from, c.id, nowMs)) return;
       // The remote also reaches a wand that is solo: solo shuts out the sisters, not the parent.
       if (c.cmd == Cmd::Light && c.arg <= LIGHT_DARK) light_ = c.arg;
-      if (c.cmd == Cmd::NextEffect && !dark) nextEffect();
+      if (c.cmd == Cmd::NextEffect && !dark) {
+        sync_.localEffect((uint8_t)((settings_.effect + 1) % EFFECT_COUNT));
+        changeEffect(sync_.effect(), nowMs);
+      }
       if (c.cmd == Cmd::Together && !dark && settings_.solo) setSolo(false, nowMs);
       return;
     }
@@ -71,6 +96,7 @@ void Wand::onReceived(const Received& r, uint32_t nowMs, bool dark) {
 void Wand::tick(const WandInputs& in, WandOutputs& out) {
   const uint32_t now = in.nowMs;
   const uint32_t dt = first_ ? 16 : now - lastMs_;
+  if (first_) fadeStartMs_ = now;
   first_ = false;
   lastMs_ = now;
   changed_ = false;
@@ -97,7 +123,10 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
     asleep_ = true;
   }
   if (!dark) {
-    if (event == ButtonEvent::Short) nextEffect();
+    if (event == ButtonEvent::Short) {
+      sync_.localEffect((uint8_t)((settings_.effect + 1) % EFFECT_COUNT));
+      changeEffect(sync_.effect(), now);
+    }
     if (event == ButtonEvent::Long) {
       setSolo(!settings_.solo, now);
       holdSwitchedMode_ = true;
@@ -110,7 +139,7 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
   }
 
   const bool picking = button_.bootHold() && !dark;
-  if (in.motion.flick && !dark && !picking && !asleep_) {
+  if (in.motion.raise && !dark && !picking && !asleep_) {
     pulses_.start(ownColour(), now);
     pulseOut_ = {++pulseId_, ownColour()};
     pulseLeft_ = REPEATS;
@@ -123,6 +152,7 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
   if (light_ == LIGHT_DARK) out.brightness = 0;
 
   out.sleep = asleep_;
+  out.fadeMix = 255;
   if (asleep_) {
     out.frame.fill({0, 0, 0});
     out.star.fill({0, 0, 0, 0});
@@ -141,17 +171,21 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
     if (signOn_) {
       if (settings_.solo) renderSoloSign(now - signStartMs_, out.frame);
       else renderTogetherSign(now - signStartMs_, out.frame);
+      const Rgb glow = dim(ownColour(), 128);
+      out.star.fill({glow.r, glow.g, glow.b, 0});
     } else {
       const EffectInput ei = {sync_.effectClock(now), dt,                    in.motion,
                               ownColour(),            sync_.wandCount(now), sync_.wandIndex(now)};
-      EFFECTS[settings_.effect]->render(ei, out.frame);
+      renderEffect(ei, now, out);
     }
-    const Rgb glow = dim(ownColour(), 128);
-    out.star.fill({glow.r, glow.g, glow.b, 0});
+    // Pulses and the battery warning are not faded: they go on both pictures.
+    const bool fading = out.fadeMix < 255;
+    if (fading) pulses_.render(now, out.fadeFrame, out.fadeStar);
     pulses_.render(now, out.frame, out.star);
     if (battery_.level() == BatteryLevel::Warn) {
-      if (now % 1000 < 500) out.star.fill({255, 0, 0, 0});
-      else out.star.fill({0, 0, 0, 0});
+      const Rgbw warn = now % 1000 < 500 ? Rgbw{255, 0, 0, 0} : Rgbw{0, 0, 0, 0};
+      out.star.fill(warn);
+      if (fading) out.fadeStar.fill(warn);
     }
   }
 

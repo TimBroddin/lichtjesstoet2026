@@ -10,7 +10,7 @@ static float tilt;  // how far tilting has moved the rainbow away from the clock
 
 static void reset(uint32_t) { tilt = 0; }
 
-static void render(const EffectInput& in, Frame& out) {
+static void render(const EffectInput& in, Frame& out, Star&) {
   tilt = fmodf(tilt + (in.motion.up - 1.0f) * (float)in.dtMs * HUE_PER_MS, 256.0f);
   const uint32_t clockHue = (uint32_t)((uint64_t)in.timeMs * 256 / 4000);
   const uint8_t phase = (uint8_t)(int32_t)(clockHue + (int32_t)lroundf(tilt));

@@ -37,7 +37,14 @@ struct WandInputs {
 struct WandOutputs {
   Frame frame;
   Star star;
-  uint8_t brightness;    // scale for frame and star, applied after the power cap
+  // A soft change: while fadeMix is under 255, fadeFrame and fadeStar are what
+  // the wand is leaving (or black at switch-on), and the LEDs get
+  // fadeMix / 255 of frame and star and the rest of these. They are mixed
+  // after the power cap (see output.h), or the cap would hide the fade.
+  Frame fadeFrame;
+  Star fadeStar;
+  uint8_t fadeMix;
+  uint8_t brightness;    // scale for everything, applied after the power cap
   bool settingsChanged;  // true in the frame where something to save changed
   Message tx[TX_MAX];    // what to broadcast
   uint8_t txCount;
@@ -57,7 +64,8 @@ class Wand {
 
  private:
   void startEffect();
-  void nextEffect();
+  void changeEffect(uint8_t to, uint32_t nowMs);
+  void renderEffect(const EffectInput& in, uint32_t nowMs, WandOutputs& out);
   void setSolo(bool solo, uint32_t nowMs);
   void onReceived(const Received& r, uint32_t nowMs, bool dark);
   Rgb ownColour() const { return paletteColour(settings_.colourIndex); }
@@ -80,6 +88,13 @@ class Wand {
   uint8_t light_ = LIGHT_NORMAL;
   int32_t batteryMv_ = -1;
   uint32_t starts_ = 0;        // counts effect starts, for their random seed
+  // A change of effect is soft: for FADE_MS the effect that was left is still
+  // drawn and the new one is mixed in over it. At switch-on there is nothing
+  // to leave, and the first effect comes up out of black.
+  static constexpr int8_t FROM_BLACK = -1;
+  bool fading_ = true;
+  int8_t fadeFrom_ = FROM_BLACK;
+  uint32_t fadeStartMs_ = 0;
   uint16_t pulseId_;
   PulseMsg pulseOut_ = {0, {0, 0, 0}};
   uint8_t pulseLeft_ = 0;

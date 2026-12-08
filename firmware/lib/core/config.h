@@ -39,9 +39,23 @@ constexpr uint32_t BATTERY_EVERY_MS = 10000;
 constexpr uint32_t BATTERY_SETTLE_MS = 5;
 
 // ---- motion: the sensor lies with its X arrow toward the tip ----
-constexpr float FLICK_DPS = 400.0f;         // turn rate that counts as a flick
-constexpr float FLICK_RELEASE_DPS = 150.0f; // it must drop below this before the next one
-constexpr uint32_t FLICK_GAP_MS = 400;
+// Only a pull of about 1 g that has lasted this long is read as gravity.
+constexpr uint32_t GRAVITY_CALM_MS = 150;
+// Movement is already full at a calm sway, so nothing is gained by shaking.
+constexpr float MOVEMENT_FULL_G = 0.25f;     // this far from plain gravity
+constexpr float MOVEMENT_FULL_DPS = 120.0f;  // or turning this fast
+// Twisting faster than this turns a picture no faster.
+constexpr float TWIST_MAX_DPS = 90.0f;
+// A raise: the tip comes up to the sky after having pointed below level for
+// a moment. No more often than fireworks go up by themselves, so swinging
+// the wand again and again brings nothing extra.
+constexpr float RAISE_UP = 0.8f;
+constexpr float RAISE_FROM = -0.3f;
+constexpr uint32_t RAISE_LOW_MS = 200;   // how long it must have pointed below level
+constexpr uint32_t RAISE_GAP_MS = 2500;
+// The sensor's own zero error is never larger than this.
+constexpr float REST_GYRO_MAX_DPS = 25.0f;
+constexpr float REST_G_MAX = 0.1f;       // away from 1 g
 
 // ---- radio ----
 constexpr uint8_t RADIO_CHANNEL = 1;
@@ -51,4 +65,5 @@ constexpr uint8_t REPEATS = 3;              // pulses and commands are sent this
 constexpr uint32_t REPEAT_GAP_MS = 30;
 
 // ---- timing ----
+constexpr uint32_t FADE_MS = 600;     // one effect into the next, and black into the first
 constexpr uint32_t FRAME_US = 16667;  // 60 frames a second

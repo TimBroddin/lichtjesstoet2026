@@ -192,13 +192,16 @@ likely to differ.
 clock, so animations run in step. Some effects use the clock plus the wand's
 position in the group to pass a pattern from wand to wand.
 
-**Reacting.** A flick of the wrist sends a bright pulse from the handle to the
-tip in that wand's colour. Every other wand in range then shows the same pulse
+**Reacting.** Raising the wand to the sky after it has pointed below level
+sends a bright pulse from the handle to the tip in that wand's colour (until
+8 December 2026 this was a flick of the wrist; changed so that nothing rewards
+moving the wand fast, see `2026-12-08-gentle-effects-and-remote-menu-design.md`). Every other wand in range then shows the same pulse
 in the sender's colour, layered on top of whatever it is doing. This works in
 every effect and in both modes.
 
-**Motion.** The wand knows which end points up, how much it is being shaken,
-and when it is flicked.
+**Motion.** The wand knows which end points up, whether it is moving (full
+at a calm sway, and never more than that), how fast it is being twisted about
+its own length, and when it is raised.
 
 **Effects (first set).** **(call — the list is a starting point; adding or
 swapping effects must be cheap)**
@@ -207,16 +210,20 @@ swapping effects must be cheap)**
    speed and direction.
 2. **Fire.** Flames rise toward whichever end is up.
 3. **Liquid light.** Light pools at the low end and sloshes when the wand is
-   moved.
-4. **Sparkle.** Dark and calm when still; shaking fills it with glitter in the
-   wand's own colour.
+   tipped.
+4. **Sparkle.** Glitter in the wand's own colour that twinkles by itself.
 5. **Pass it on.** A wave of colour travels up one wand, then the next, then
    the next, using the shared clock. Alone, it just loops on the one wand.
 
+Six more were added on 8 December 2026 (snow, comet, fairy lights, aurora,
+fireworks, candy cane), with a soft fade of 0.6 s between effects. They are
+described in `2026-12-08-gentle-effects-and-remote-menu-design.md`.
+
 **The star.** The star glows in the wand's own colour and flashes when a
-flick pulse reaches the tip. Effects fill the 8×32 frame only; the star is
-driven separately from the wand's colour and pulse arrivals, so no effect
-needs to know about it. **(call)**
+pulse reaches the tip. Since 8 December 2026 an effect may light the star
+itself (snow, comet, fairy lights, aurora, fireworks and candy cane do); one
+that does not leaves the glow. Pulses and the battery warning are drawn on
+top.
 
 **Battery.** As the cell runs down the wand dims, then the star blinks red,
 then the panel goes dark with only one LED of the star blinking dim red, as
@@ -411,8 +418,8 @@ way is plain logic with no hardware in it, and can be tested on a computer.
     wiring and which corner is first.
   - Button gestures: short press, long press, three-second hold, held at
     power-on.
-  - Motion: up/down direction, shake amount, flick detection from raw
-    accelerometer/gyro samples.
+  - Motion: up/down direction, movement, twist and the raise from raw
+    accelerometer/gyro samples, with the sensor's zero error taken out.
   - Sync: the clock and effect-change rules, message encode/decode, pulse
     de-duplication.
   - Battery: voltage → normal / dim / warn / sleep, with hysteresis.
@@ -444,8 +451,8 @@ As built (4 December), in `firmware/`:
   wand held still and upright, and a cell reading under 2.0 V counts as "no
   cell" and is ignored.
 - For testing without a button or joystick, both programs take keys on the
-  serial line: the wand `s` (short press), `l` (long press) and `o` (the three-second
-  hold for lights off); the remote
+  serial line: the wand `s` (short press), `l` (long press), `o` (the three-second
+  hold for lights off) and `r` (the wand being raised); the remote
   `u`, `d`, `l`, `p` and `P` (long press).
 - Not yet seen on real LEDs: everything about the panel and star (LED type,
   colour order, wiring pattern, the current model behind the cap).
@@ -457,8 +464,8 @@ As built (4 December), in `firmware/`:
   input-only pins for outputs).
 - Which accelerometer library to use, or none.
 - Message layout and the Wi-Fi channel.
-- Thresholds for flick, shake and long press, to be tuned on a real
-  wand.
+- Thresholds for movement, the raise and the long press, to be tuned on a
+  real wand.
 - The colour palette.
 - Project layout and PlatformIO environment names. A `native` environment for
   host tests is expected.
