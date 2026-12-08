@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soldering with a 2 mm flat tip</title>
+<style>
+  .wrap { font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #222); font-size: 14px; line-height: 1.45; }
+  h2 { font-size: 16px; font-weight: 600; margin: 22px 0 2px; }
+  h2:first-child { margin-top: 0; }
+  p.sub { margin: 0 0 10px; color: var(--muted-foreground, #666); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--border, #ccc); border-radius: var(--radius, 8px); padding: 8px 12px 12px; }
+  .card svg { display: block; width: 100%; height: auto; }
+  .card h3 { font-size: 15px; font-weight: 600; margin: 4px 0 2px; }
+  .card p { margin: 0; color: var(--muted-foreground, #666); }
+  .ok { color: var(--success, #2f9e5f); }
+  .no { color: var(--destructive, #d9485f); }
+  svg text { font-family: var(--font-sans, system-ui, sans-serif); font-size: 11px; fill: var(--muted-foreground, #666); }
+  svg text.on { fill: #222; font-weight: 600; }
+  .arr { stroke: var(--foreground, #222); stroke-width: 1.6; fill: none; }
+  .dim { stroke: var(--muted-foreground, #666); stroke-width: 1; fill: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script>
+const GOLD = "#c9a34a", TIN = "#c8ccd2", TIN_EDGE = "#8a8f97", PCB = "#1c1f24", STEEL = "#aeb4bc", STEEL_EDGE = "#6b7078";
+const INS = "var(--chart-2, #2f9e8f)";
+
+// ---- the board seen from its edge, chip side up ----
+function board(x = 170) {
+  return `<rect x="40" y="130" width="${x - 48}" height="13" fill="${PCB}" stroke="var(--border, #888)"/>
+    <rect x="${x + 8}" y="130" width="${292 - x}" height="13" fill="${PCB}" stroke="var(--border, #888)"/>
+    <rect x="${x - 8}" y="130" width="2.5" height="13" fill="${GOLD}"/><rect x="${x + 5.5}" y="130" width="2.5" height="13" fill="${GOLD}"/>
+    <rect x="${x - 21}" y="126" width="15" height="4" fill="${GOLD}"/><rect x="${x + 6}" y="126" width="15" height="4" fill="${GOLD}"/>
+    <text x="318" y="158" text-anchor="end">board, seen from its edge</text>`;
+}
+function wire(x = 170, top = 92) {
+  return `<path d="M${x} 154 V168 Q${x} 184 ${x - 16} 184 H58" stroke="${INS}" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M${x} 156 V${top}" stroke="${TIN}" stroke-width="7"/>`;
+}
+// The flat tip seen from its thin side: a wedge. (tx, ty) is its edge.
+function tipSide(tx, ty, rot = 40) {
+  return `<g transform="translate(${tx} ${ty}) rotate(${rot})">
+    <rect x="-160" y="-13" width="76" height="26" rx="6" fill="#3a3f47" stroke="var(--border, #888)"/>
+    <polygon points="0,-1.5 0,1.5 -26,8 -86,8 -86,-8 -26,-8" fill="${STEEL}" stroke="${STEEL_EDGE}"/>
+    <polygon points="0,-1.5 0,1.5 -26,8 -36,8 -36,-8 -26,-8" fill="#e8843a" opacity="0.55"/></g>`;
+}
+function solder(x, y, fx = 312, fy = 30) {
+  return `<path d="M${fx} ${fy} L${x} ${y}" stroke="${TIN_EDGE}" stroke-width="5.5" stroke-linecap="round"/><path d="M${fx} ${fy} L${x} ${y}" stroke="${TIN}" stroke-width="3.5" stroke-linecap="round"/>`;
+}
+function arrow(x1, y1, x2, y2) {
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 8;
+  const p = d => `${(x2 - h * Math.cos(a + d)).toFixed(1)} ${(y2 - h * Math.sin(a + d)).toFixed(1)}`;
+  return `<path class="arr" d="M${x1} ${y1} L${x2} ${y2} M${p(0.45)} L${x2} ${y2} L${p(-0.45)}"/>`;
+}
+const label = (x, y, t, anchor = "start") => `<text x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`;
+
+// ---- the board seen from above: a row of holes 2.54 mm apart (50 units) ----
+const ROW_Y = 105, HOLES = [75, 125, 175, 225, 275];
+function row(done = []) {
+  let s = `<rect x="40" y="72" width="270" height="68" fill="${PCB}" stroke="var(--border, #888)"/>`;
+  for (const x of HOLES) {
+    s += `<circle cx="${x}" cy="${ROW_Y}" r="17" fill="${GOLD}"/><circle cx="${x}" cy="${ROW_Y}" r="8" fill="#0c0d10"/>`;
+    if (done.includes(x)) s += `<circle cx="${x}" cy="${ROW_Y}" r="16" fill="${TIN}" stroke="${TIN_EDGE}"/><circle cx="${x}" cy="${ROW_Y}" r="4" fill="${TIN_EDGE}"/>`;
+  }
+  // the wire in the middle hole, seen end-on
+  return s + `<circle cx="175" cy="${ROW_Y}" r="6" fill="${TIN}" stroke="${TIN_EDGE}"/>`;
+}
+// The flat tip seen on its wide side: a blade 2 mm (40 units) wide. It points
+// along +y before the rotation; (tx, ty) is the middle of its edge.
+function tipTop(tx, ty, rot = 0, opacity = 1) {
+  return `<g transform="translate(${tx} ${ty}) rotate(${rot})">
+    <polygon points="-20,0 20,0 20,34 34,66 34,130 -34,130 -34,66 -20,34" fill="${STEEL}" fill-opacity="${opacity}" stroke="${STEEL_EDGE}"/>
+    <rect x="-20" y="0" width="40" height="34" fill="#e8843a" opacity="0.5"/>
+    <path class="dim" d="M-20 22 H20 M-20 17 V27 M20 17 V27" style="stroke:#222"/>
+    <text class="on" y="4" text-anchor="middle" transform="translate(0 ${rot ? 52 : 44}) rotate(${-rot})">2 mm</text></g>`;
+}
+
+const sections = [
+  { title: "A 2 mm flat tip on a row of holes", sub: "Iron at 350 °C, or 370–380 °C for GND and 5V. A small drop of fresh solder on the tip first.", cards: [
+    { h: `<span class="ok">From the side:</span> edge in the corner`, p: "The wide edge sits in the corner where the wire meets the ring, so it touches both. Count to three, then feed the solder onto the ring on the other side of the wire.",
+      svg: board() + wire() + tipSide(166, 126) + solder(181, 122)
+        + label(220, 114, "solder on the ring,") + label(220, 127, "not on the tip")
+        + label(182, 40, "edge on the ring", "middle") + label(182, 53, "and against the wire", "middle") + arrow(164, 60, 162, 117) },
+    { h: `<span class="ok">From above:</span> square to the row`, p: "Come in across the row. The edge is 2 mm and the holes are 2.54 mm apart, so it fits between the neighbours with half a millimetre to spare.",
+      svg: row([125]) + tipTop(175, 112) + solder(181, 95, 300, 30)
+        + `<path class="dim" d="M125 62 H175 M125 57 V67 M175 57 V67"/>` + label(150, 52, "2.54 mm", "middle")
+        + label(52, 158, "already") + label(52, 171, "soldered") + arrow(86, 150, 114, 124)
+        + label(216, 198, "flat tip") },
+  ] },
+  { title: "What goes wrong", sub: "Both of these send the solder to the wrong place.", cards: [
+    { h: `<span class="no">Not:</span> the tip on the wire only`, p: "The wire gets hot and the ring stays cold, so the solder climbs the wire and forms a ball. This is what you are seeing. Lower the edge onto the ring.",
+      svg: board() + wire(170, 80) + `<ellipse cx="170" cy="103" rx="11" ry="14" fill="${TIN}" stroke="${TIN_EDGE}"/>` + tipSide(160, 100)
+        + label(214, 96, "ring stays cold") + arrow(212, 100, 189, 123)
+        + arrow(196, 60, 178, 84) + label(200, 56, "solder climbs") },
+    { h: `<span class="no">Not:</span> along the row`, p: "Lengthways the tip lies on the next hole. If that one is soldered, it melts and the two can join. Turn the board so you come in across the row.",
+      svg: row([225]) + tipTop(182, 105, -90, 0.8)
+        + label(225, 62, "lies on the next joint", "middle") + arrow(225, 66, 225, 84) },
+  ] },
+];
+
+document.getElementById("root").innerHTML = sections.map(sec => `
+  <h2>${sec.title}</h2><p class="sub">${sec.sub}</p>
+  <div class="grid">${sec.cards.map(c => `<div class="card"><svg viewBox="30 20 290 190" role="img" aria-label="${c.h.replace(/<[^>]+>/g, "")}">${c.svg}</svg><h3>${c.h}</h3><p>${c.p}</p></div>`).join("")}</div>`).join("");
+</script>
+</body>
+</html>
