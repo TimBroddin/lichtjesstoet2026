@@ -4,7 +4,9 @@
 
 // Every message starts with "LW", the version and the type.
 static const size_t HEADER = 4;
-static const size_t HEARTBEAT_LEN = HEADER + 11, PULSE_LEN = HEADER + 5, COMMAND_LEN = HEADER + 10;
+static const size_t HEARTBEAT_LEN = HEADER + 13, PULSE_LEN = HEADER + 5, COMMAND_LEN = HEADER + 10, STATE_LEN = HEADER + 2;
+
+bool validAutoMinutes(uint8_t m) { return m == 0 || m == 1 || m == 2 || m == 5; }
 
 size_t encodeMessage(const Message& m, uint8_t* out) {
   out[0] = 'L';
@@ -26,6 +28,8 @@ size_t encodeMessage(const Message& m, uint8_t* out) {
       p[8] = h.batteryPct;
       p[9] = h.colourIndex;
       p[10] = h.light;
+      p[11] = (uint8_t)h.name;
+      p[12] = h.autoMinutes;
       return HEARTBEAT_LEN;
     }
     case MsgType::Pulse:
@@ -42,6 +46,10 @@ size_t encodeMessage(const Message& m, uint8_t* out) {
       p[8] = (uint8_t)m.command.cmd;
       p[9] = m.command.arg;
       return COMMAND_LEN;
+    case MsgType::State:
+      p[0] = m.state.light;
+      p[1] = m.state.autoMinutes;
+      return STATE_LEN;
   }
   return 0;
 }
@@ -60,6 +68,8 @@ bool decodeMessage(const uint8_t* data, size_t len, Message& out) {
       h.batteryPct = p[8];
       h.colourIndex = p[9];
       h.light = p[10];
+      h.name = p[11] >= 'A' && p[11] <= 'Z' ? (char)p[11] : 0;
+      h.autoMinutes = validAutoMinutes(p[12]) ? p[12] : 0;
       out.type = MsgType::Heartbeat;
       return true;
     }
@@ -71,12 +81,18 @@ bool decodeMessage(const uint8_t* data, size_t len, Message& out) {
       return true;
     case (uint8_t)MsgType::Command:
       if (len != COMMAND_LEN) return false;
-      if (p[8] < 1 || p[8] > 3) return false;
+      if (p[8] < 1 || p[8] > 7) return false;
       out.command.id = (uint16_t)(p[0] | p[1] << 8);
       memcpy(out.command.target, p + 2, 6);
       out.command.cmd = (Cmd)p[8];
       out.command.arg = p[9];
       out.type = MsgType::Command;
+      return true;
+    case (uint8_t)MsgType::State:
+      if (len != STATE_LEN) return false;
+      if (p[0] > LIGHT_DARK || !validAutoMinutes(p[1])) return false;
+      out.state = {p[0], p[1]};
+      out.type = MsgType::State;
       return true;
   }
   return false;

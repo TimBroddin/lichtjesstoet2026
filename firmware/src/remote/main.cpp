@@ -2,9 +2,9 @@
 // What it knows and does is in lib/core (class RemoteModel); this file is the
 // screen, the joystick and the radio.
 //
-// Joystick: up and down move the marker, a press goes to the next effect for
-// the marked row, left steps the light (normal, dim, dark), a long press puts
-// every wand in together mode. "Right" is not connected on this board.
+// Joystick: up and down move the marker, a press chooses, left goes back one
+// level, a long press goes to the home screen. "Right" is not connected on
+// this board.
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <SSD1306Wire.h>
@@ -13,7 +13,6 @@
 
 #include "button.h"
 #include "config.h"
-#include "names.h"
 #include "protocol.h"
 #include "remote_model.h"
 
@@ -23,7 +22,7 @@ static const int PIN_UP = 12, PIN_DOWN = 13, PIN_LEFT = 0, PIN_PRESS = 14;
 
 static uint8_t everyone[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 static SSD1306Wire display(0x3C, PIN_OLED_SDA, PIN_OLED_SCL);
-static RemoteModel model(WAND_NAMES, WAND_NAME_COUNT);
+static RemoteModel model;
 static Button up, down, left, press;
 
 // Filled by the radio callback, emptied by the loop. The ESP8266 has one core
@@ -44,15 +43,30 @@ static void onReceive(uint8_t* mac, uint8_t* data, uint8_t len) {
   inboxCount = inboxCount + 1;
 }
 
+// Where the home screen's columns start: who, effect, mode. The percentage is
+// set against the right edge.
+static const int HOME_COLUMNS[3] = {0, 14, 54};
+
 static void draw(uint32_t now) {
-  char text[REMOTE_LINE];
+  static char lines[REMOTE_LINES][REMOTE_LINE];
+  model.screen(now, lines);
   display.clear();
-  for (uint8_t i = 0; i < 4; i++) {
-    model.line(i, now, text, sizeof text);
-    display.drawString(0, i * 13, text);
+  for (uint8_t i = 0; i < REMOTE_LINES; i++) {
+    const int y = i * 13;
+    char* cell = lines[i];
+    for (int column = 0; cell; column++) {
+      char* tab = strchr(cell, '\t');
+      if (tab) *tab = 0;
+      if (column < 3) {
+        display.setTextAlignment(TEXT_ALIGN_LEFT);
+        display.drawString(HOME_COLUMNS[column], y, cell);
+      } else {
+        display.setTextAlignment(TEXT_ALIGN_RIGHT);
+        display.drawString(127, y, cell);
+      }
+      cell = tab ? tab + 1 : nullptr;
+    }
   }
-  if (model.wandCount() == 0) display.drawString(0, 13, " no wand heard yet");
-  display.drawString(0, 52, model.lastAction());
   display.display();
 }
 
@@ -88,6 +102,7 @@ void loop() {
   inboxCount = 0;
   interrupts();
   for (uint8_t i = 0; i < n; i++) model.onHeartbeat(heard[i].from, heard[i].hb, now);
+  model.tick(now);
 
   if (up.update(digitalRead(PIN_UP) == LOW, now) == ButtonEvent::Short) model.key(RemoteKey::Up, now);
   if (down.update(digitalRead(PIN_DOWN) == LOW, now) == ButtonEvent::Short) model.key(RemoteKey::Down, now);
@@ -123,12 +138,14 @@ void loop() {
   static uint32_t nextPrint = 0;
   if ((int32_t)(now - nextPrint) >= 0) {
     nextPrint = now + 2000;
-    char text[REMOTE_LINE];
-    for (uint8_t i = 0; i <= model.wandCount(); i++) {
-      model.line(i, now, text, sizeof text);
-      Serial.printf("[%s] ", text);
+    static char lines[REMOTE_LINES][REMOTE_LINE];
+    model.screen(now, lines);
+    for (uint8_t i = 0; i < REMOTE_LINES; i++) {
+      for (char* c = lines[i]; *c; c++)
+        if (*c == '\t') *c = ' ';
+      Serial.printf("[%s] ", lines[i]);
     }
-    Serial.printf("(%s)\n", model.lastAction());
+    Serial.println();
   }
   delay(5);
 }

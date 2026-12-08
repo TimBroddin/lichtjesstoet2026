@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include <cstring>
+#include <initializer_list>
 
 #include "protocol.h"
 
@@ -12,7 +13,7 @@ static uint8_t buf[MESSAGE_MAX];
 void test_heartbeat_round_trip() {
   Message m = {};
   m.type = MsgType::Heartbeat;
-  m.heartbeat = {true, 0x12345678, 3, 0xABCD, 87, 5, LIGHT_DIM};
+  m.heartbeat = {true, 0x12345678, 3, 0xABCD, 87, 5, LIGHT_DIM, 'K', 2};
   const size_t n = encodeMessage(m, buf);
   TEST_ASSERT_TRUE(n <= MESSAGE_MAX);
   Message d = {};
@@ -25,6 +26,20 @@ void test_heartbeat_round_trip() {
   TEST_ASSERT_EQUAL_UINT8(87, d.heartbeat.batteryPct);
   TEST_ASSERT_EQUAL_UINT8(5, d.heartbeat.colourIndex);
   TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, d.heartbeat.light);
+  TEST_ASSERT_EQUAL_CHAR('K', d.heartbeat.name);
+  TEST_ASSERT_EQUAL_UINT8(2, d.heartbeat.autoMinutes);
+}
+
+void test_a_heartbeat_name_that_is_not_a_letter_is_no_name() {
+  Message m = {};
+  m.type = MsgType::Heartbeat;
+  for (char bad : {'a', '1', ' ', (char)200}) {
+    m.heartbeat = {false, 1, 0, 0, 100, 0, 0, bad, 0};
+    const size_t n = encodeMessage(m, buf);
+    Message d = {};
+    TEST_ASSERT_TRUE(decodeMessage(buf, n, d));
+    TEST_ASSERT_EQUAL_CHAR(0, d.heartbeat.name);
+  }
 }
 
 void test_pulse_round_trip() {
@@ -40,24 +55,52 @@ void test_pulse_round_trip() {
 }
 
 void test_command_round_trip() {
+  for (Cmd cmd : {Cmd::SetEffect, Cmd::Together, Cmd::SetSolo, Cmd::SetColour, Cmd::SetName, Cmd::Find, Cmd::Show}) {
+    Message m = {};
+    m.type = MsgType::Command;
+    m.command = {77, {1, 2, 3, 4, 5, 6}, cmd, 9};
+    const size_t n = encodeMessage(m, buf);
+    Message d = {};
+    TEST_ASSERT_TRUE(decodeMessage(buf, n, d));
+    TEST_ASSERT_TRUE(d.type == MsgType::Command);
+    TEST_ASSERT_EQUAL_UINT16(77, d.command.id);
+    const uint8_t target[6] = {1, 2, 3, 4, 5, 6};
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(target, d.command.target, 6);
+    TEST_ASSERT_TRUE(d.command.cmd == cmd);
+    TEST_ASSERT_EQUAL_UINT8(9, d.command.arg);
+  }
+}
+
+void test_state_round_trip() {
   Message m = {};
-  m.type = MsgType::Command;
-  m.command = {77, {1, 2, 3, 4, 5, 6}, Cmd::Light, LIGHT_DARK};
+  m.type = MsgType::State;
+  m.state = {LIGHT_DARK, 5};
   const size_t n = encodeMessage(m, buf);
   Message d = {};
   TEST_ASSERT_TRUE(decodeMessage(buf, n, d));
-  TEST_ASSERT_TRUE(d.type == MsgType::Command);
-  TEST_ASSERT_EQUAL_UINT16(77, d.command.id);
-  const uint8_t target[6] = {1, 2, 3, 4, 5, 6};
-  TEST_ASSERT_EQUAL_UINT8_ARRAY(target, d.command.target, 6);
-  TEST_ASSERT_TRUE(d.command.cmd == Cmd::Light);
-  TEST_ASSERT_EQUAL_UINT8(LIGHT_DARK, d.command.arg);
+  TEST_ASSERT_TRUE(d.type == MsgType::State);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DARK, d.state.light);
+  TEST_ASSERT_EQUAL_UINT8(5, d.state.autoMinutes);
+}
+
+void test_a_state_that_makes_no_sense_is_ignored() {
+  Message m = {};
+  m.type = MsgType::State;
+  Message d = {};
+  m.state = {3, 0};
+  TEST_ASSERT_FALSE(decodeMessage(buf, encodeMessage(m, buf), d));
+  m.state = {LIGHT_DIM, 4};
+  TEST_ASSERT_FALSE(decodeMessage(buf, encodeMessage(m, buf), d));
+  for (uint8_t ok : {0, 1, 2, 5}) {
+    m.state = {LIGHT_DIM, ok};
+    TEST_ASSERT_TRUE(decodeMessage(buf, encodeMessage(m, buf), d));
+  }
 }
 
 void test_stray_traffic_is_ignored() {
   Message m = {};
   m.type = MsgType::Heartbeat;
-  m.heartbeat = {false, 1, 0, 0, 100, 0, 0};
+  m.heartbeat = {false, 1, 0, 0, 100, 0, 0, 0, 0};
   const size_t n = encodeMessage(m, buf);
   Message d = {};
   uint8_t copy[MESSAGE_MAX + 4];
@@ -79,22 +122,38 @@ void test_stray_traffic_is_ignored() {
   TEST_ASSERT_FALSE(decodeMessage(spike, sizeof spike, d));
 }
 
+// A wand or remote still on the firmware of before 9 December.
+void test_the_old_version_is_ignored() {
+  TEST_ASSERT_EQUAL_UINT8(2, PROTOCOL_VERSION);
+  const uint8_t oldHeartbeat[15] = {'L', 'W', 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 100, 0, 0};
+  const uint8_t oldCommand[14] = {'L', 'W', 1, 3, 1, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 1, 0};
+  Message d = {};
+  TEST_ASSERT_FALSE(decodeMessage(oldHeartbeat, sizeof oldHeartbeat, d));
+  TEST_ASSERT_FALSE(decodeMessage(oldCommand, sizeof oldCommand, d));
+}
+
 void test_a_command_with_an_unknown_number_is_ignored() {
   Message m = {};
   m.type = MsgType::Command;
-  m.command = {1, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, Cmd::NextEffect, 0};
+  m.command = {1, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, Cmd::Find, 0};
   const size_t n = encodeMessage(m, buf);
-  buf[12] = 9;
   Message d = {};
-  TEST_ASSERT_FALSE(decodeMessage(buf, n, d));
+  for (uint8_t bad : {0, 8, 200}) {
+    buf[12] = bad;
+    TEST_ASSERT_FALSE(decodeMessage(buf, n, d));
+  }
 }
 
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_heartbeat_round_trip);
+  RUN_TEST(test_a_heartbeat_name_that_is_not_a_letter_is_no_name);
   RUN_TEST(test_pulse_round_trip);
   RUN_TEST(test_command_round_trip);
+  RUN_TEST(test_state_round_trip);
+  RUN_TEST(test_a_state_that_makes_no_sense_is_ignored);
   RUN_TEST(test_stray_traffic_is_ignored);
+  RUN_TEST(test_the_old_version_is_ignored);
   RUN_TEST(test_a_command_with_an_unknown_number_is_ignored);
   return UNITY_END();
 }

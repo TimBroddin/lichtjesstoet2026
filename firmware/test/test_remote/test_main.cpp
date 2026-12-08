@@ -4,156 +4,460 @@
 #include <initializer_list>
 
 #include "config.h"
+#include "effects/effect.h"
 #include "remote_model.h"
 
 void setUp() {}
 void tearDown() {}
 
-static const uint8_t A[6] = {0xB4, 0x8A, 0x0A, 0x81, 0xA8, 0x64}, B[6] = {0xB4, 0x8A, 0x0A, 0x81, 0xA9, 0x10};
-static const uint8_t EVERYONE[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-static const WandName NAMES[] = {{{0xB4, 0x8A, 0x0A, 0x81, 0xA8, 0x64}, "Anna"}};
-static char text[REMOTE_LINE];
+static const uint8_t W1[6] = {0xB4, 0x8A, 0x0A, 0x80, 0xF6, 0x48};
+static const uint8_t W2[6] = {0xB4, 0x8A, 0x0A, 0x81, 0x93, 0x94};
+static const uint8_t W3[6] = {0xB4, 0x8A, 0x0A, 0x81, 0xA8, 0x64};
+static const uint8_t ALL[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-static Heartbeat hb(uint8_t effect, bool solo, uint8_t pct) { return {solo, 0, effect, 0, pct, 0, 0}; }
+static char lines[REMOTE_LINES][REMOTE_LINE];
+static Message sent[32];
+static int sentCount;
 
-// Collects what is broadcast between fromMs and toMs, asking every 10 ms.
-static int collect(RemoteModel& r, uint32_t fromMs, uint32_t toMs, Message* out, int max) {
+static Heartbeat hb(char name, uint8_t effect, bool solo, uint8_t pct, uint8_t light = LIGHT_NORMAL, uint8_t autoMinutes = 0,
+                    uint8_t colour = 0) {
+  return {solo, 0, effect, 0, pct, colour, light, name, autoMinutes};
+}
+// Everything the remote broadcasts from `from` to `to`, a loop pass every 10 ms.
+static void run(RemoteModel& r, uint32_t from, uint32_t to) {
+  for (uint32_t t = from; t <= to; t += 10) {
+    r.tick(t);
+    Message m;
+    while (r.nextOutgoing(t, m) && sentCount < 32) sent[sentCount++] = m;
+  }
+}
+static int commands(Cmd cmd) {
   int n = 0;
-  Message m;
-  for (uint32_t t = fromMs; t < toMs; t += 10)
-    while (n < max && r.nextOutgoing(t, m)) out[n++] = m;
+  for (int i = 0; i < sentCount; i++) n += sent[i].type == MsgType::Command && sent[i].command.cmd == cmd;
   return n;
 }
+static const Command* lastCommand() {
+  const Command* c = nullptr;
+  for (int i = 0; i < sentCount; i++)
+    if (sent[i].type == MsgType::Command) c = &sent[i].command;
+  return c;
+}
+static const StateMsg* lastState() {
+  const StateMsg* s = nullptr;
+  for (int i = 0; i < sentCount; i++)
+    if (sent[i].type == MsgType::State) s = &sent[i].state;
+  return s;
+}
+static void keys(RemoteModel& r, uint32_t now, const char* which) {
+  for (const char* k = which; *k; k++)
+    r.key(*k == 'u' ? RemoteKey::Up : *k == 'd' ? RemoteKey::Down : *k == 'l' ? RemoteKey::Left : *k == 'p' ? RemoteKey::Press : RemoteKey::LongPress, now);
+}
+// A remote that hears the three wands: C (fire, solo, 75 %), A and B (snow, together).
+static void three(RemoteModel& r, uint32_t now) {
+  r.onHeartbeat(W1, hb('C', 1, true, 75, LIGHT_NORMAL, 0, 2), now);
+  r.onHeartbeat(W2, hb('A', 5, false, 92), now);
+  r.onHeartbeat(W3, hb('B', 5, false, 88), now);
+}
 
-void test_lists_wands_by_name_or_by_address() {
-  RemoteModel r(NAMES, 1);
-  r.onHeartbeat(B, hb(1, true, 42), 1000);
-  r.onHeartbeat(A, hb(0, false, 87), 1000);
-  TEST_ASSERT_EQUAL_UINT8(2, r.wandCount());
-  r.line(0, 3000, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(">ALL  light: normal", text);
-  r.line(1, 3000, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(" Anna  rain T  87% 2s", text);
-  r.line(2, 3000, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(" A910  fire S  42% 2s", text);
-  r.line(3, 3000, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING("", text);
+// ---- home ----
+
+void test_home_says_in_words_what_each_wand_is_doing_in_letter_order() {
+  RemoteModel r;
+  r.screen(0, lines);
+  TEST_ASSERT_EQUAL_STRING("no wand heard yet", lines[1]);
+  three(r, 1000);
+  r.screen(1000, lines);
+  TEST_ASSERT_EQUAL_STRING("A\tsnow\ttogether\t92%", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("B\tsnow\ttogether\t88%", lines[1]);
+  TEST_ASSERT_EQUAL_STRING("C\tfire\tsolo\t75%", lines[2]);
+  TEST_ASSERT_EQUAL_STRING("", lines[3]);
+  TEST_ASSERT_EQUAL_STRING("press: menu", lines[4]);
+  TEST_ASSERT_TRUE(r.onHome());
+}
+
+void test_a_wand_without_a_name_shows_the_end_of_its_address_after_the_named_ones() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb(0, 0, false, 100), 0);
+  r.onHeartbeat(W3, hb('Z', 0, false, 100), 0);
+  r.screen(0, lines);
+  TEST_ASSERT_EQUAL_STRING("Z\train\ttogether\t100%", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("48\train\ttogether\t100%", lines[1]);
+  // Named later, it moves to its place.
+  r.onHeartbeat(W1, hb('D', 0, false, 100), 100);
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("D\train\ttogether\t100%", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("Z\train\ttogether\t100%", lines[1]);
 }
 
 void test_a_wand_not_heard_for_ten_seconds_is_lost() {
-  RemoteModel r(NAMES, 1);
-  r.onHeartbeat(A, hb(0, false, 87), 1000);
-  r.line(1, 10999, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(" Anna  rain T  87% 9s", text);
-  r.line(1, 11000, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(" Anna  lost 10s", text);
-  r.onHeartbeat(A, hb(0, false, 80), 20000);
-  r.line(1, 20500, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(" Anna  rain T  80% 0s", text);
+  RemoteModel r;
+  three(r, 0);
+  r.onHeartbeat(W2, hb('A', 5, false, 92), 9000);
+  r.onHeartbeat(W3, hb('B', 5, false, 88), 9000);
+  r.screen(12000, lines);
+  TEST_ASSERT_EQUAL_STRING("A\tsnow\ttogether\t92%", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("C\tlost 12s", lines[2]);
 }
 
-void test_every_line_fits_the_screen() {
-  RemoteModel r(nullptr, 0);
-  r.onHeartbeat(A, hb(99, true, 100), 0);
-  for (uint32_t now : {0u, 9000u, 5000000u}) {
-    r.line(1, now, text, sizeof text);
-    TEST_ASSERT_TRUE(strlen(text) <= 21);
+void test_a_low_battery_blinks() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb('A', 0, false, 19), 0);
+  r.onHeartbeat(W2, hb('B', 0, false, 20), 0);
+  r.screen(1000, lines);
+  TEST_ASSERT_EQUAL_STRING("A\train\ttogether\t19%", lines[0]);
+  r.screen(1500, lines);
+  TEST_ASSERT_EQUAL_STRING("A\train\ttogether\t", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("B\train\ttogether\t20%", lines[1]);  // 20 is not low
+}
+
+// ---- the menu ----
+
+void test_press_opens_the_menu_and_it_scrolls() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 100, "p");
+  TEST_ASSERT_FALSE(r.onHome());
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: snow", lines[0]);  // what the wands that are together show
+  TEST_ASSERT_EQUAL_STRING("   Everyone together", lines[1]);
+  TEST_ASSERT_EQUAL_STRING("   Light: normal", lines[2]);
+  TEST_ASSERT_EQUAL_STRING("   Show!", lines[3]);
+  TEST_ASSERT_EQUAL_STRING("   Auto change: off", lines[4]);
+  keys(r, 200, "ddddd");  // to the first wand
+  r.screen(200, lines);
+  TEST_ASSERT_EQUAL_STRING("   Show!", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("> Wand A", lines[2]);
+  TEST_ASSERT_EQUAL_STRING("   Wand C", lines[4]);
+  keys(r, 300, "ddd");  // past the last line: round to the top
+  r.screen(300, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: snow", lines[0]);
+  keys(r, 400, "u");  // and back up to the last
+  r.screen(400, lines);
+  TEST_ASSERT_EQUAL_STRING("> Wand C", lines[4]);
+}
+
+void test_left_goes_back_one_level_and_a_long_press_goes_home() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 100, "pp");  // menu, effect list
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> snow", lines[2]);  // the list opens at the current effect
+  keys(r, 200, "l");
+  r.screen(200, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: snow", lines[0]);
+  keys(r, 300, "l");
+  TEST_ASSERT_TRUE(r.onHome());
+  keys(r, 400, "l");  // left at home does nothing
+  TEST_ASSERT_TRUE(r.onHome());
+  keys(r, 500, "pdddddpddddp");  // menu, wand A, its name picker
+  TEST_ASSERT_FALSE(r.onHome());
+  keys(r, 600, "P");
+  TEST_ASSERT_TRUE(r.onHome());
+}
+
+void test_thirty_seconds_without_a_key_goes_home() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 1000, "pd");
+  r.tick(1000 + REMOTE_IDLE_MS - 100);
+  TEST_ASSERT_FALSE(r.onHome());
+  r.tick(1000 + REMOTE_IDLE_MS);
+  TEST_ASSERT_TRUE(r.onHome());
+}
+
+void test_an_effect_for_all_is_sent_three_times_and_said_for_two_seconds() {
+  RemoteModel r;
+  three(r, 0);
+  sentCount = 0;
+  keys(r, 100, "ppddd");  // menu, list (at snow, number 5), down to aurora (8)
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> aurora", lines[2]);
+  keys(r, 100, "p");
+  run(r, 100, 400);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::SetEffect));
+  TEST_ASSERT_EQUAL_UINT8(8, lastCommand()->arg);
+  TEST_ASSERT_TRUE(isForAll(lastCommand()->target));
+  r.screen(400, lines);
+  TEST_ASSERT_EQUAL_STRING("aurora: all wands", lines[4]);
+  TEST_ASSERT_EQUAL_STRING("> aurora", lines[2]);  // the list stays open for the next try
+  r.screen(100 + REMOTE_FEEDBACK_MS, lines);
+  TEST_ASSERT_EQUAL_STRING("   candy cane", lines[4]);
+  // A second choice gets a new number, so the wands do not take it for a repeat.
+  const uint16_t first = lastCommand()->id;
+  keys(r, 3000, "dp");
+  run(r, 3000, 3200);
+  TEST_ASSERT_EQUAL_UINT8(9, lastCommand()->arg);
+  TEST_ASSERT_TRUE(lastCommand()->id != first);
+}
+
+void test_everyone_together_and_the_show() {
+  RemoteModel r;
+  three(r, 0);
+  sentCount = 0;
+  keys(r, 100, "pdp");
+  run(r, 100, 300);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::Together));
+  TEST_ASSERT_TRUE(isForAll(lastCommand()->target));
+  r.screen(300, lines);
+  TEST_ASSERT_EQUAL_STRING("everyone together", lines[4]);
+  keys(r, 400, "ddp");
+  run(r, 400, 600);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::Show));
+  TEST_ASSERT_TRUE(isForAll(lastCommand()->target));
+}
+
+void test_light_and_auto_change_step_and_go_out_with_the_state() {
+  RemoteModel r;
+  three(r, 0);
+  sentCount = 0;
+  run(r, 0, 50);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
+  keys(r, 100, "pddp");  // Light
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> Light: dim", lines[2]);
+  sentCount = 0;
+  run(r, 100, 120);  // at once, not at the next full second
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
+  keys(r, 200, "p");
+  keys(r, 300, "p");
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, r.light());  // normal, dim, dark and round
+  const uint8_t steps[4] = {1, 2, 5, 0};
+  keys(r, 400, "dd");  // Auto change
+  for (uint8_t want : steps) {
+    keys(r, 500, "p");
+    TEST_ASSERT_EQUAL_UINT8(want, r.autoMinutes());
+  }
+  keys(r, 600, "pp");
+  r.screen(600, lines);
+  TEST_ASSERT_EQUAL_STRING("> Auto change: 2 min", lines[2]);  // the marked line sits in the middle
+  TEST_ASSERT_EQUAL_STRING("new effect every 2 min", lines[4]);
+  r.screen(600 + REMOTE_FEEDBACK_MS, lines);
+  TEST_ASSERT_EQUAL_STRING("   Wand B", lines[4]);
+  sentCount = 0;
+  run(r, 600, 620);
+  TEST_ASSERT_EQUAL_UINT8(2, lastState()->autoMinutes);
+  TEST_ASSERT_EQUAL_INT(0, commands(Cmd::SetEffect));
+}
+
+void test_the_state_goes_out_once_a_second() {
+  RemoteModel r;
+  three(r, 0);
+  sentCount = 0;
+  run(r, 0, 5000);
+  int states = 0;
+  for (int i = 0; i < sentCount; i++) states += sent[i].type == MsgType::State;
+  TEST_ASSERT_INT_WITHIN(1, 6, states);
+}
+
+// ---- restarting the remote ----
+
+void test_a_restarted_remote_takes_light_and_auto_change_from_the_first_wand_it_hears() {
+  RemoteModel r;
+  sentCount = 0;
+  run(r, 0, 1500);
+  TEST_ASSERT_EQUAL_INT(0, sentCount);  // nothing yet: it could undo what was set
+  r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_DIM, 2), 1510);
+  run(r, 1510, 1600);
+  TEST_ASSERT_NOT_NULL(lastState());
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(2, lastState()->autoMinutes);
+  // A later wand that says something else (it was out of range) does not change it.
+  r.onHeartbeat(W2, hb('B', 0, false, 90, LIGHT_NORMAL, 0), 1700);
+  sentCount = 0;
+  run(r, 1700, 3000);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
+}
+
+void test_with_no_wand_heard_for_three_seconds_the_remote_starts_from_normal() {
+  RemoteModel r;
+  sentCount = 0;
+  run(r, 0, REMOTE_ADOPT_MS - 100);
+  TEST_ASSERT_EQUAL_INT(0, sentCount);
+  run(r, REMOTE_ADOPT_MS, REMOTE_ADOPT_MS + 100);
+  TEST_ASSERT_NOT_NULL(lastState());
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(0, lastState()->autoMinutes);
+}
+
+// ---- one wand ----
+
+static void openWandC(RemoteModel& r, uint32_t now) { keys(r, now, "Ppdddddddp"); }  // home, menu, 7 down: Wand C
+
+void test_a_wands_own_screen() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: fire", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("   Together: no", lines[1]);
+  TEST_ASSERT_EQUAL_STRING("   Colour: 3 of 8", lines[2]);
+  TEST_ASSERT_EQUAL_STRING("   Find it", lines[3]);
+  TEST_ASSERT_EQUAL_STRING("   Name: C", lines[4]);
+}
+
+void test_an_effect_for_one_wand_goes_to_that_wand_only() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  sentCount = 0;
+  keys(r, 100, "pdp");  // its list opens at fire (1); one down: liquid light
+  run(r, 100, 300);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::SetEffect));
+  TEST_ASSERT_EQUAL_UINT8(2, lastCommand()->arg);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(W1, lastCommand()->target, 6);
+  r.screen(300, lines);
+  TEST_ASSERT_EQUAL_STRING("liquid light: wand C", lines[4]);
+  keys(r, 400, "l");  // back to the wand, not to the menu
+  r.screen(3000, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: fire", lines[0]);
+}
+
+void test_together_colour_and_find_for_one_wand() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  sentCount = 0;
+  keys(r, 100, "dp");  // Together: C is solo, so this asks it back
+  run(r, 100, 300);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::SetSolo));
+  TEST_ASSERT_EQUAL_UINT8(0, lastCommand()->arg);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(W1, lastCommand()->target, 6);
+  // The screen follows what the wand says, not what was asked.
+  r.onHeartbeat(W1, hb('C', 5, false, 75, LIGHT_NORMAL, 0, 2), 400);
+  r.screen(3000, lines);
+  TEST_ASSERT_EQUAL_STRING("> Together: yes", lines[1]);
+  keys(r, 3000, "p");
+  run(r, 3000, 3200);
+  TEST_ASSERT_EQUAL_UINT8(1, lastCommand()->arg);  // and now it asks for solo
+
+  keys(r, 4000, "dp");  // Colour: from 3 of 8 to the next
+  run(r, 4000, 4200);
+  TEST_ASSERT_TRUE(lastCommand()->cmd == Cmd::SetColour);
+  TEST_ASSERT_EQUAL_UINT8(3, lastCommand()->arg);
+  keys(r, 5000, "dp");  // Find it
+  run(r, 5000, 5200);
+  TEST_ASSERT_TRUE(lastCommand()->cmd == Cmd::Find);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(W1, lastCommand()->target, 6);
+  r.screen(5200, lines);
+  TEST_ASSERT_EQUAL_STRING("wand C is blinking", lines[4]);
+}
+
+void test_the_colour_after_the_last_is_the_first() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb('A', 0, false, 100, LIGHT_NORMAL, 0, PALETTE_SIZE - 1), 0);
+  sentCount = 0;
+  keys(r, 100, "pdddddpddp");
+  run(r, 100, 300);
+  TEST_ASSERT_TRUE(lastCommand()->cmd == Cmd::SetColour);
+  TEST_ASSERT_EQUAL_UINT8(0, lastCommand()->arg);
+}
+
+void test_naming_a_wand() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  sentCount = 0;
+  keys(r, 100, "ddddp");  // Name
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("Letter for wand C:", lines[0]);
+  TEST_ASSERT_NOT_NULL(strstr(lines[2], "<  C  >"));  // starts at the letter it has
+  keys(r, 200, "dd");
+  r.screen(200, lines);
+  TEST_ASSERT_NOT_NULL(strstr(lines[2], "<  E  >"));
+  keys(r, 300, "l");  // left: nothing is sent
+  run(r, 300, 500);
+  TEST_ASSERT_EQUAL_INT(0, commands(Cmd::SetName));
+  keys(r, 600, "puuu");  // again: C, then up three times goes round past A to Z
+  r.screen(600, lines);
+  TEST_ASSERT_NOT_NULL(strstr(lines[2], "<  Z  >"));
+  keys(r, 700, "d");  // and down from Z is A
+  keys(r, 700, "p");
+  run(r, 700, 900);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::SetName));
+  TEST_ASSERT_EQUAL_UINT8('A', lastCommand()->arg);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(W1, lastCommand()->target, 6);
+  r.screen(900, lines);
+  TEST_ASSERT_EQUAL_STRING("wand C is now A", lines[4]);
+  // Once the wand says so itself, it is A everywhere, and still this wand's screen.
+  r.onHeartbeat(W1, hb('A', 1, true, 75, LIGHT_NORMAL, 0, 2), 1000);
+  r.screen(4000, lines);
+  TEST_ASSERT_EQUAL_STRING("> Name: A", lines[4]);
+  TEST_ASSERT_EQUAL_STRING("   Effect: fire", lines[0]);
+}
+
+void test_a_wand_without_a_name_gets_its_first_letter() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb(0, 0, false, 100), 0);
+  sentCount = 0;
+  keys(r, 100, "pdddddp");
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("   Name: none (48)", lines[4]);
+  keys(r, 100, "ddddpp");  // the picker starts at A
+  run(r, 100, 300);
+  TEST_ASSERT_EQUAL_UINT8('A', lastCommand()->arg);
+}
+
+// ---- nothing there ----
+
+void test_keys_with_no_wand_do_no_harm() {
+  RemoteModel r;
+  sentCount = 0;
+  keys(r, 100, "p");
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: -", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("   Auto change: off", lines[4]);
+  keys(r, 200, "pddddddddddddp");  // the effect list, round and round, and choose
+  run(r, 200, 400);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::SetEffect));
+  keys(r, 500, "luuuuuuppppdpdpdplllPudlp");
+  for (uint32_t t = 500; t < 40000; t += 500) {
+    r.tick(t);
+    r.screen(t, lines);
+    for (auto& line : lines) TEST_ASSERT_TRUE(strlen(line) < REMOTE_LINE);
   }
 }
 
-void test_the_marker_moves_and_wraps() {
-  RemoteModel r(NAMES, 1);
-  r.onHeartbeat(A, hb(0, false, 87), 0);
-  r.onHeartbeat(B, hb(0, false, 87), 0);
-  TEST_ASSERT_EQUAL_UINT8(0, r.marked());
-  r.key(RemoteKey::Down, 0);
-  TEST_ASSERT_EQUAL_UINT8(1, r.marked());
-  r.key(RemoteKey::Down, 0);
-  r.key(RemoteKey::Down, 0);
-  TEST_ASSERT_EQUAL_UINT8(0, r.marked());
-  r.key(RemoteKey::Up, 0);
-  TEST_ASSERT_EQUAL_UINT8(2, r.marked());
-}
-
-void test_the_marker_stays_on_its_wand_when_a_new_one_appears_above_it() {
-  RemoteModel r(NAMES, 1);
-  r.onHeartbeat(B, hb(0, false, 87), 0);
-  r.key(RemoteKey::Down, 0);  // on B
-  r.onHeartbeat(A, hb(0, false, 87), 100);  // A sorts before B
-  TEST_ASSERT_EQUAL_UINT8(2, r.marked());
-}
-
-void test_press_sends_next_effect_three_times_to_the_marked_row() {
-  RemoteModel r(NAMES, 1);
-  r.onHeartbeat(A, hb(0, false, 87), 0);
-  Message m[16];
-  collect(r, 0, 50, m, 16);  // lets the first light message go
-  r.key(RemoteKey::Press, 100);
-  int n = collect(r, 100, 400, m, 16);
-  TEST_ASSERT_EQUAL_INT(3, n);
-  for (int i = 0; i < 3; i++) {
-    TEST_ASSERT_TRUE(m[i].command.cmd == Cmd::NextEffect);
-    TEST_ASSERT_EQUAL_UINT16(m[0].command.id, m[i].command.id);
-    TEST_ASSERT_EQUAL_UINT8_ARRAY(EVERYONE, m[i].command.target, 6);
-  }
-  r.key(RemoteKey::Down, 400);
-  r.key(RemoteKey::Press, 400);
-  n = collect(r, 400, 700, m, 16);
-  TEST_ASSERT_EQUAL_INT(3, n);
-  TEST_ASSERT_EQUAL_UINT8_ARRAY(A, m[0].command.target, 6);
-  TEST_ASSERT_TRUE(m[0].command.id != 0);
-}
-
-void test_left_steps_the_light_and_it_is_repeated_every_second() {
-  RemoteModel r(NAMES, 1);
-  Message m[32];
-  int n = collect(r, 0, 3000, m, 32);
-  TEST_ASSERT_INT_WITHIN(1, 3, n);  // "normal", once a second
-  TEST_ASSERT_TRUE(m[0].command.cmd == Cmd::Light);
-  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, m[0].command.arg);
-  r.key(RemoteKey::Left, 3000);
-  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, r.light());
-  n = collect(r, 3000, 6000, m, 32);
-  TEST_ASSERT_TRUE(n >= 5);
-  for (int i = 0; i < n; i++) TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, m[i].command.arg);
-  TEST_ASSERT_TRUE(m[3].command.id != m[0].command.id);  // a repeat a second later is a new command
-  r.key(RemoteKey::Left, 6000);
-  r.key(RemoteKey::Left, 6100);
-  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, r.light());
-  r.line(0, 6100, text, sizeof text);
-  TEST_ASSERT_EQUAL_STRING(">ALL  light: normal", text);
-}
-
-void test_long_press_puts_everyone_together() {
-  RemoteModel r(NAMES, 1);
-  Message m[16];
-  collect(r, 0, 50, m, 16);
-  r.key(RemoteKey::LongPress, 100);
-  const int n = collect(r, 100, 300, m, 16);
-  TEST_ASSERT_EQUAL_INT(3, n);
-  TEST_ASSERT_TRUE(m[0].command.cmd == Cmd::Together);
-  TEST_ASSERT_EQUAL_STRING("everyone together", r.lastAction());
-}
-
-void test_a_fifth_wand_is_left_out_without_harm() {
-  RemoteModel r(nullptr, 0);
-  for (uint8_t i = 0; i < 6; i++) {
+void test_more_wands_than_fit_do_no_harm() {
+  RemoteModel r;
+  for (uint8_t i = 0; i < 12; i++) {
     const uint8_t mac[6] = {1, 2, 3, 4, 5, i};
-    r.onHeartbeat(mac, hb(0, false, 50), 0);
+    r.onHeartbeat(mac, hb((char)('L' - i), i % 11, i % 2, 50), 0);
   }
   TEST_ASSERT_EQUAL_UINT8(REMOTE_MAX_WANDS, r.wandCount());
+  r.screen(0, lines);
+  TEST_ASSERT_EQUAL_STRING("press: menu", lines[4]);
+  keys(r, 100, "p");
+  for (int i = 0; i < 30; i++) {
+    keys(r, 100, "d");
+    r.screen(100, lines);
+    int marked = 0;
+    for (auto& line : lines) marked += line[0] == '>';
+    TEST_ASSERT_EQUAL_INT(1, marked);  // the marker is always on the screen
+  }
 }
 
 int main() {
   UNITY_BEGIN();
-  RUN_TEST(test_lists_wands_by_name_or_by_address);
+  RUN_TEST(test_home_says_in_words_what_each_wand_is_doing_in_letter_order);
+  RUN_TEST(test_a_wand_without_a_name_shows_the_end_of_its_address_after_the_named_ones);
   RUN_TEST(test_a_wand_not_heard_for_ten_seconds_is_lost);
-  RUN_TEST(test_every_line_fits_the_screen);
-  RUN_TEST(test_the_marker_moves_and_wraps);
-  RUN_TEST(test_the_marker_stays_on_its_wand_when_a_new_one_appears_above_it);
-  RUN_TEST(test_press_sends_next_effect_three_times_to_the_marked_row);
-  RUN_TEST(test_left_steps_the_light_and_it_is_repeated_every_second);
-  RUN_TEST(test_long_press_puts_everyone_together);
-  RUN_TEST(test_a_fifth_wand_is_left_out_without_harm);
+  RUN_TEST(test_a_low_battery_blinks);
+  RUN_TEST(test_press_opens_the_menu_and_it_scrolls);
+  RUN_TEST(test_left_goes_back_one_level_and_a_long_press_goes_home);
+  RUN_TEST(test_thirty_seconds_without_a_key_goes_home);
+  RUN_TEST(test_an_effect_for_all_is_sent_three_times_and_said_for_two_seconds);
+  RUN_TEST(test_everyone_together_and_the_show);
+  RUN_TEST(test_light_and_auto_change_step_and_go_out_with_the_state);
+  RUN_TEST(test_the_state_goes_out_once_a_second);
+  RUN_TEST(test_a_restarted_remote_takes_light_and_auto_change_from_the_first_wand_it_hears);
+  RUN_TEST(test_with_no_wand_heard_for_three_seconds_the_remote_starts_from_normal);
+  RUN_TEST(test_a_wands_own_screen);
+  RUN_TEST(test_an_effect_for_one_wand_goes_to_that_wand_only);
+  RUN_TEST(test_together_colour_and_find_for_one_wand);
+  RUN_TEST(test_the_colour_after_the_last_is_the_first);
+  RUN_TEST(test_naming_a_wand);
+  RUN_TEST(test_a_wand_without_a_name_gets_its_first_letter);
+  RUN_TEST(test_keys_with_no_wand_do_no_harm);
+  RUN_TEST(test_more_wands_than_fit_do_no_harm);
   return UNITY_END();
 }

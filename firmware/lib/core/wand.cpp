@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "config.h"
+#include "show.h"
 #include "signs.h"
 
 static Settings checked(const Settings& saved, const uint8_t mac[6]) {
@@ -12,6 +13,7 @@ static Settings checked(const Settings& saved, const uint8_t mac[6]) {
     s.colourIndex = defaultColourIndex(mac);
     s.colourChosen = false;
   }
+  if (s.name < 'A' || s.name > 'Z') s.name = 0;
   return s;
 }
 
@@ -77,20 +79,84 @@ void Wand::onReceived(const Received& r, uint32_t nowMs, bool dark) {
     case MsgType::Pulse:
       if (seen_.isNew(r.from, r.msg.pulse.id, nowMs)) pulses_.start(r.msg.pulse.colour, nowMs);
       return;
-    case MsgType::Command: {
-      const Command& c = r.msg.command;
-      if (!isForAll(c.target) && !sameAddress(c.target, mac_)) return;
-      if (!seen_.isNew(r.from, c.id, nowMs)) return;
-      // The remote also reaches a wand that is solo: solo shuts out the sisters, not the parent.
-      if (c.cmd == Cmd::Light && c.arg <= LIGHT_DARK) light_ = c.arg;
-      if (c.cmd == Cmd::NextEffect && !dark) {
-        sync_.localEffect((uint8_t)((settings_.effect + 1) % EFFECT_COUNT));
-        changeEffect(sync_.effect(), nowMs);
-      }
-      if (c.cmd == Cmd::Together && !dark && settings_.solo) setSolo(false, nowMs);
+    case MsgType::Command:
+      if (!isForAll(r.msg.command.target) && !sameAddress(r.msg.command.target, mac_)) return;
+      if (!seen_.isNew(r.from, r.msg.command.id, nowMs)) return;
+      onCommand(r.msg.command, nowMs, dark);
       return;
-    }
+    case MsgType::State:
+      light_ = r.msg.state.light;
+      if (autoMinutes_ != r.msg.state.autoMinutes) {
+        autoMinutes_ = r.msg.state.autoMinutes;
+        autoArmed_ = false;
+      }
+      haveState_ = true;
+      lastStateMs_ = nowMs;
+      return;
   }
+}
+
+// From the remote. It also reaches a wand that is solo: solo shuts out the
+// sisters, not the parent. None of these touches the button.
+void Wand::onCommand(const Command& c, uint32_t nowMs, bool dark) {
+  switch (c.cmd) {
+    case Cmd::SetEffect:
+      if (dark || c.arg >= EFFECT_COUNT) return;
+      // An effect for this wand alone: it leaves the group, or its sisters would follow.
+      if (!isForAll(c.target) && !settings_.solo) {
+        sync_.setSolo(true);
+        settings_.solo = true;
+      }
+      sync_.localEffect(c.arg);
+      changeEffect(c.arg, nowMs);
+      return;
+    case Cmd::Together:
+      if (!dark && settings_.solo) setSolo(false, nowMs);
+      return;
+    case Cmd::SetSolo:
+      if (!dark && c.arg <= 1 && settings_.solo != (c.arg == 1)) setSolo(c.arg == 1, nowMs);
+      return;
+    case Cmd::SetColour:
+      if (c.arg >= PALETTE_SIZE) return;
+      settings_.colourIndex = c.arg;
+      settings_.colourChosen = true;
+      changed_ = true;
+      return;
+    case Cmd::SetName:
+      if (c.arg < 'A' || c.arg > 'Z') return;
+      settings_.name = (char)c.arg;
+      changed_ = true;
+      return;
+    case Cmd::Find:
+      if (dark) return;
+      finding_ = true;
+      findStartMs_ = nowMs;
+      return;
+    case Cmd::Show:
+      if (dark) return;
+      showing_ = true;
+      showStartMs_ = nowMs;
+      return;
+  }
+}
+
+// Automatic change: the effect is taken from the clock, so wands that are
+// together change at the same moment to the same effect. Only the passing
+// into a new period changes it; in between the button has its way.
+void Wand::autoChange(uint32_t nowMs) {
+  if (!autoMinutes_) return;
+  const uint32_t period = sync_.effectClock(nowMs) / (autoMinutes_ * 60000u);
+  if (!autoArmed_) {
+    autoArmed_ = true;
+    autoPeriod_ = period;
+    return;
+  }
+  if (period == autoPeriod_) return;
+  autoPeriod_ = period;
+  const uint8_t to = (uint8_t)(period % EFFECT_COUNT);
+  if (to == settings_.effect) return;
+  sync_.localEffect(to);
+  changeEffect(to, nowMs);
 }
 
 void Wand::tick(const WandInputs& in, WandOutputs& out) {
@@ -110,6 +176,14 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
   const bool dark = battery_.level() == BatteryLevel::Dark;
 
   for (uint8_t i = 0; i < in.rxCount; i++) onReceived(in.rx[i], now, dark);
+  // The remote switched off, lost or out of range: a wand does not stay dim or dark.
+  if (haveState_ && now - lastStateMs_ >= STATE_TIMEOUT_MS) {
+    haveState_ = false;
+    light_ = LIGHT_NORMAL;
+  }
+  if (!dark && !asleep_) autoChange(now);
+  if (finding_ && now - findStartMs_ >= FIND_MS) finding_ = false;
+  if (showing_ && now - showStartMs_ >= SHOW_MS) showing_ = false;
 
   const ButtonEvent event = button_.update(in.buttonDown, now);
   if (button_.bootHold()) pickMs_ = button_.heldMs(now);
@@ -168,7 +242,14 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
     out.star.fill({c.r, c.g, c.b, 0});
   } else {
     if (signOn_ && now - signStartMs_ >= SIGN_MS) signOn_ = false;
-    if (signOn_) {
+    if (finding_) {
+      // "Find it": the whole wand white, twice a second.
+      const bool on = (now - findStartMs_) % FIND_BLINK_MS < FIND_BLINK_MS / 2;
+      out.frame.fill(on ? Rgb{255, 255, 255} : Rgb{0, 0, 0});
+      out.star.fill(on ? Rgbw{0, 0, 0, 255} : Rgbw{0, 0, 0, 0});
+      // Seen even when the remote has the light on "dark": it was asked for.
+      if (out.brightness < BRIGHTNESS_REMOTE_DIM) out.brightness = BRIGHTNESS_REMOTE_DIM;
+    } else if (signOn_) {
       if (settings_.solo) renderSoloSign(now - signStartMs_, out.frame);
       else renderTogetherSign(now - signStartMs_, out.frame);
       const Rgb glow = dim(ownColour(), 128);
@@ -177,6 +258,11 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
       const EffectInput ei = {sync_.effectClock(now), dt,                    in.motion,
                               ownColour(),            sync_.wandCount(now), sync_.wandIndex(now)};
       renderEffect(ei, now, out);
+      if (showing_) {
+        const uint8_t index = sync_.everyoneIndex(now, settings_.name), count = sync_.everyoneCount(now);
+        renderShow(now - showStartMs_, index, count, out.frame, out.star);
+        if (out.fadeMix < 255) renderShow(now - showStartMs_, index, count, out.fadeFrame, out.fadeStar);
+      }
     }
     // Pulses and the battery warning are not faded: they go on both pictures.
     const bool fading = out.fadeMix < 255;
@@ -199,7 +285,9 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
                    sync_.change(),
                    (uint8_t)(batteryMv_ < 0 ? 100 : batteryPercent((uint16_t)batteryMv_)),
                    settings_.colourIndex,
-                   light_};
+                   light_,
+                   settings_.name,
+                   autoMinutes_};
   }
   if (pulseLeft_ && (int32_t)(now - pulseNextMs_) >= 0) {
     Message& m = out.tx[out.txCount++];

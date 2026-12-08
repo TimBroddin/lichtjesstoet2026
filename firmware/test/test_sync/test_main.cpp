@@ -138,6 +138,31 @@ void test_repeats_are_new_only_once() {
   TEST_ASSERT_TRUE(r.isNew(A, 7, 5000)); // a restarted wand may reuse an id later
 }
 
+// The show runs from wand to wand in the order of the letters the parent gave.
+void test_everyone_is_ordered_by_letter_then_address() {
+  const uint8_t low[6] = {1, 1, 1, 1, 1, 1}, mid[6] = {1, 1, 1, 1, 1, 5}, high[6] = {1, 1, 1, 1, 1, 9}, me[6] = {1, 1, 1, 1, 1, 3};
+  Sync s(me, 0, false);
+  TEST_ASSERT_EQUAL_UINT8(1, s.everyoneCount(0));
+  TEST_ASSERT_EQUAL_UINT8(0, s.everyoneIndex(0, 'B'));
+  Heartbeat hb = {};
+  hb.name = 'C';
+  s.onHeartbeat(low, hb, 100);
+  hb.name = 'A';
+  hb.solo = true;  // a solo wand joins the show too
+  s.onHeartbeat(high, hb, 100);
+  hb.name = 0;
+  hb.solo = false;
+  s.onHeartbeat(mid, hb, 100);
+  TEST_ASSERT_EQUAL_UINT8(4, s.everyoneCount(200));
+  TEST_ASSERT_EQUAL_UINT8(1, s.everyoneIndex(200, 'B'));  // after A, before C and the nameless one
+  TEST_ASSERT_EQUAL_UINT8(2, s.everyoneIndex(200, 'D'));  // after A and C
+  TEST_ASSERT_EQUAL_UINT8(2, s.everyoneIndex(200, 0));    // nameless: after the letters, before the higher address
+  TEST_ASSERT_EQUAL_UINT8(0, s.everyoneIndex(200, 'A'));  // the same letter twice: by address, and mine is the lower
+  // A wand that has gone quiet is not waited for.
+  TEST_ASSERT_EQUAL_UINT8(1, s.everyoneCount(100 + PEER_TIMEOUT_MS));
+  TEST_ASSERT_EQUAL_UINT8(0, s.everyoneIndex(100 + PEER_TIMEOUT_MS, 'D'));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_clock_jumps_forward_but_never_back);
@@ -153,5 +178,6 @@ int main() {
   RUN_TEST(test_own_heartbeat_heard_back_is_ignored);
   RUN_TEST(test_heartbeat_twice_a_second_and_at_once_after_a_change);
   RUN_TEST(test_repeats_are_new_only_once);
+  RUN_TEST(test_everyone_is_ordered_by_letter_then_address);
   return UNITY_END();
 }

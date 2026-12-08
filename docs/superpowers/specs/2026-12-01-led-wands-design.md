@@ -256,7 +256,8 @@ wand. Each step leaves three working wands. **(call)**
 - Each message carries a marker and a protocol version so stray traffic and
   future versions are ignored.
 - **Heartbeat**, about twice a second from every wand, in both modes: its
-  mode, clock, current effect, a change counter and its battery level. Wands
+  mode, clock, current effect, a change counter, its battery percentage,
+  colour, light level, letter and automatic change. Wands
   in together mode take the clock and effect only from heartbeats of other
   wands in together mode. A solo wand's heartbeat exists for the remote.
   **(call)**
@@ -287,29 +288,30 @@ out of range or never built, they behave exactly as described above.
   on no digital pin (0, 2, 3, 12 to 16), not on the analogue pin, and did
   not restart the board. The remote therefore has four inputs. Left is the pin the chip
   reads at power-on, so holding left while switching on stops it starting.
-- **What it shows:** one line per wand: name, effect, together or solo,
-  battery level, and seconds since it was last heard. A wand not heard for
-  10 seconds is marked as out of range. **(call)**
-- **Names:** the screen has no colour, so wands are shown by name. The names
-  are a table of hardware address → name in the remote's config file, filled
-  in once the wands exist. An unknown wand shows the end of its address.
-  **(call)**
-- **What it controls:** **(call — a starting list)**
-  - Next effect, for all wands or for one chosen wand.
-  - Brightness for all wands: normal, dim or dark.
-  - "Everyone together": puts all wands in together mode.
-- **Joystick, as built:** up and down move a marker over the rows (the top
-  row is "ALL", then one row per wand). A press gives the marked row the
-  next effect. Left steps the light for all wands: normal, dim, dark. A
-  long press puts every wand in together mode.
+- **What it shows and does (second version, 8 December):** described in
+  `2026-12-08-gentle-effects-and-remote-menu-design.md`, section "Round 2".
+  In short: a home screen with one line per wand in words (letter, effect,
+  together or solo, battery percentage, or "lost" with the seconds), and a
+  menu: effect for all, everyone together, light, the show, automatic
+  change, and per wand its effect, together or solo, colour, "find it" and
+  its name.
+- **Names:** one letter per wand, chosen on the remote and kept in the wand
+  itself, so it survives a new remote or new firmware. A wand without a
+  letter shows the end of its address.
+- **Joystick:** up and down move the marker, a press chooses, left goes
+  back one level, a long press goes to the home screen. After 30 seconds
+  without a key the remote is on the home screen again.
+- **The button always works:** nothing the remote sends makes a wand's
+  button do nothing (Tim, 8 December).
 - **Commands and solo:** a command from the remote also applies to a wand in
   solo mode. Solo shuts out the sisters, not the parent. **(call)**
 - **How commands travel:** like flick pulses: broadcast, sent a few times
   with an id, and carrying the address of the target wand or "all". The
-  remote repeats its brightness setting about once a second, so a wand that
-  is switched on later follows. A wand keeps the last brightness it was told
-  until it is switched off; after switching on it is at normal brightness
-  until it hears the remote.
+  remote repeats its light level and automatic change about once a second,
+  so a wand that is switched on later follows. A remote that is switched
+  on takes both from the first wand it hears, so it does not undo them. A
+  wand that has not heard the remote for a minute goes back to normal
+  light and keeps the automatic change.
 - **Case:** a printed tray and lid, 115 × 36 × 30 mm, with no screws (Tim,
   3 December). The first print was about 1 mm too short for the board; the
   pocket is now 104.1 mm long for the 103.5 mm Tim measured. In the second

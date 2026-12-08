@@ -1,61 +1,98 @@
-// The parent's remote: what it knows about the wands, what its four inputs
-// do, and what it broadcasts. No screen or radio in here.
+// The parent's remote: what it knows about the wands, what its keys do on
+// each screen, and what it broadcasts. No screen or radio in here.
+//
+// Keys everywhere: up and down move the marker, press chooses, left goes back
+// one level, a long press goes home. After 30 s without a key it goes home.
+//
+//   Home                       Menu                   A wand
+//   A snow   together  92%     > Effect: snow         > Effect: snow
+//   B snow   together  88%       Everyone together      Together: yes
+//   C fire   solo      75%       Light: normal          Colour: 3 of 8
+//                                Show!                  Find it
+//   press: menu                  Auto change: off       Name: A
+//                                Wand A ...
 #pragma once
 #include <cstddef>
 #include <cstdint>
 
 #include "protocol.h"
 
-constexpr uint8_t REMOTE_MAX_WANDS = 4;
-constexpr uint32_t REMOTE_LOST_MS = 10000;  // a wand not heard this long is "lost"
-constexpr uint32_t REMOTE_LIGHT_REPEAT_MS = 1000;
-constexpr size_t REMOTE_LINE = 24;          // room for one line of the screen
+constexpr uint8_t REMOTE_MAX_WANDS = 6;
+constexpr uint32_t REMOTE_LOST_MS = 10000;     // a wand not heard this long is "lost"
+constexpr uint32_t REMOTE_STATE_MS = 1000;     // how often the State goes out
+constexpr uint32_t REMOTE_ADOPT_MS = 3000;     // no wand heard this long after starting: begin from normal
+constexpr uint32_t REMOTE_IDLE_MS = 30000;     // no key this long: back to the home screen
+constexpr uint32_t REMOTE_FEEDBACK_MS = 2000;  // how long the bottom line says what was sent
+constexpr uint8_t REMOTE_LOW_PERCENT = 20;     // below this the percentage blinks
+constexpr size_t REMOTE_LINE = 32;             // room for one line of the screen
+constexpr uint8_t REMOTE_LINES = 5;
 
-// Up and Down move the marker, Press goes to the next effect for the marked
-// row, Left steps the light for all wands, a long press puts everyone together.
 enum class RemoteKey { Up, Down, Left, Press, LongPress };
-
-struct WandName {
-  uint8_t mac[6];
-  const char* name;
-};
 
 class RemoteModel {
  public:
-  RemoteModel(const WandName* names, uint8_t nameCount) : names_(names), nameCount_(nameCount) {}
-
   void onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32_t nowMs);
   void key(RemoteKey k, uint32_t nowMs);
-  // The next message to broadcast now, if there is one.
+  // Call every pass of the loop: goes home after REMOTE_IDLE_MS without a key.
+  void tick(uint32_t nowMs);
+  // The next message to broadcast now, if there is one: a command (three
+  // times), or the State (once a second, once the remote knows what to say).
   bool nextOutgoing(uint32_t nowMs, Message& out);
+  // The five lines to show. On the home screen a wand's line has its columns
+  // separated by tabs (who, effect, mode, percentage), for the board to place.
+  void screen(uint32_t nowMs, char lines[REMOTE_LINES][REMOTE_LINE]) const;
 
+  bool onHome() const { return screen_ == Screen::Home; }
   uint8_t wandCount() const { return count_; }
-  uint8_t marked() const { return marked_; }  // 0 = all wands, 1.. = one wand
   uint8_t light() const { return light_; }
-  // Line 0 is the "all" row, lines 1.. are the wands.
-  void line(uint8_t i, uint32_t nowMs, char* out, size_t n) const;
-  // What the last key did, for the bottom of the screen.
-  const char* lastAction() const { return lastAction_; }
+  uint8_t autoMinutes() const { return autoMinutes_; }
 
  private:
+  enum class Screen { Home, Menu, Effects, Wand, Name };
   struct Row {
     uint8_t mac[6];
     Heartbeat hb;
     uint32_t lastHeardMs;
   };
   void send(Cmd cmd, uint8_t arg, const uint8_t target[6], uint32_t nowMs);
+  void say(uint32_t nowMs, const char* format, ...);
+  void move(uint8_t& cursor, uint8_t items, bool up);
+  void press(uint32_t nowMs);
+  void back();
+  const Row* chosen() const;       // the wand whose screen is open
+  uint8_t groupEffect() const;     // what the wands that are together show
+  void who(const Row& r, char* out, size_t n) const;  // its letter, or the end of its address
 
-  const WandName* names_;
-  uint8_t nameCount_;
+  // In the order of the screen: named wands by letter, then the rest by address.
   Row rows_[REMOTE_MAX_WANDS];
   uint8_t count_ = 0;
-  uint8_t marked_ = 0;
+
+  Screen screen_ = Screen::Home;
+  uint8_t menuCursor_ = 0;
+  uint8_t effectCursor_ = 0;
+  uint8_t wandCursor_ = 0;
+  bool effectsForWand_ = false;  // the effect list was opened from a wand's screen
+  uint8_t chosenMac_[6] = {};
+  char letter_ = 'A';
+  bool keySeen_ = false;
+  uint32_t lastKeyMs_ = 0;
+
+  char feedback_[REMOTE_LINE] = "";
+  bool feedbackOn_ = false;
+  uint32_t feedbackMs_ = 0;
+
+  // What the State says. After a restart the remote takes these from the
+  // first wand it hears, so that it does not undo what was set.
   uint8_t light_ = LIGHT_NORMAL;
-  const char* lastAction_ = "";
+  uint8_t autoMinutes_ = 0;
+  bool adopted_ = false;
+  bool started_ = false;
+  uint32_t startMs_ = 0;
+  bool stateSentOnce_ = false;
+  uint32_t stateSentMs_ = 0;
+
   uint16_t nextId_ = 1;
   Command pending_ = {};
   uint8_t pendingLeft_ = 0;
   uint32_t pendingNextMs_ = 0;
-  bool lightSentOnce_ = false;
-  uint32_t lightSentMs_ = 0;
 };

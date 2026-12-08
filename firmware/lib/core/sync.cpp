@@ -35,6 +35,7 @@ bool Sync::onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32_t nowM
   if (slot) {
     slot->used = true;
     slot->solo = hb.solo;
+    slot->name = hb.name;
     slot->lastHeardMs = nowMs;
     memcpy(slot->mac, from, 6);
   }
@@ -88,6 +89,27 @@ uint8_t Sync::wandIndex(uint32_t nowMs) const {
   uint8_t before = 0;
   for (const Peer& p : peers_)
     if (inGroup(p, nowMs) && compareAddress(p.mac, mac_) < 0) before++;
+  return before;
+}
+
+uint8_t Sync::everyoneCount(uint32_t nowMs) const {
+  uint8_t n = 1;
+  for (const Peer& p : peers_)
+    if (p.used && nowMs - p.lastHeardMs < PEER_TIMEOUT_MS) n++;
+  return n;
+}
+
+// Named wands first, by letter; then by address.
+static bool comesBefore(char aName, const uint8_t* aMac, char bName, const uint8_t* bMac) {
+  if ((aName != 0) != (bName != 0)) return aName != 0;
+  if (aName != bName) return aName < bName;
+  return compareAddress(aMac, bMac) < 0;
+}
+
+uint8_t Sync::everyoneIndex(uint32_t nowMs, char ownName) const {
+  uint8_t before = 0;
+  for (const Peer& p : peers_)
+    if (p.used && nowMs - p.lastHeardMs < PEER_TIMEOUT_MS && comesBefore(p.name, p.mac, ownName, mac_)) before++;
   return before;
 }
 

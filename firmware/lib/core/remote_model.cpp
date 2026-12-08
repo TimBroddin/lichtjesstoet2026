@@ -1,33 +1,73 @@
 #include "remote_model.h"
 
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 
+#include "colour.h"
 #include "config.h"
 #include "effects/effect.h"
 
 static const uint8_t ALL[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 static const char* const LIGHT_NAMES[3] = {"normal", "dim", "dark"};
+static const uint8_t AUTO_STEPS[4] = {0, 1, 2, 5};
+
+static const uint8_t MENU_FIXED = 5;  // Effect, Everyone together, Light, Show!, Auto change; then the wands
+static const uint8_t WAND_ITEMS = 5;  // Effect, Together, Colour, Find it, Name
+
+// Named wands first, by letter; then by address.
+static bool comesBefore(const Heartbeat& a, const uint8_t* aMac, const Heartbeat& b, const uint8_t* bMac) {
+  if ((a.name != 0) != (b.name != 0)) return a.name != 0;
+  if (a.name != b.name) return a.name < b.name;
+  return compareAddress(aMac, bMac) < 0;
+}
 
 void RemoteModel::onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32_t nowMs) {
-  Row* row = nullptr;
-  for (uint8_t i = 0; i < count_; i++)
-    if (sameAddress(rows_[i].mac, from)) row = &rows_[i];
-  if (!row) {
-    if (count_ == REMOTE_MAX_WANDS) return;
-    // Keep the rows in address order, so they do not jump around.
-    uint8_t at = count_;
-    while (at > 0 && compareAddress(rows_[at - 1].mac, from) > 0) {
-      rows_[at] = rows_[at - 1];
-      at--;
-    }
-    count_++;
-    if (marked_ > at) marked_++;
-    row = &rows_[at];
-    memcpy(row->mac, from, 6);
+  if (!adopted_) {
+    adopted_ = true;
+    light_ = hb.light <= LIGHT_DARK ? hb.light : LIGHT_NORMAL;
+    autoMinutes_ = validAutoMinutes(hb.autoMinutes) ? hb.autoMinutes : 0;
   }
-  row->hb = hb;
-  row->lastHeardMs = nowMs;
+  uint8_t at = count_;
+  for (uint8_t i = 0; i < count_; i++)
+    if (sameAddress(rows_[i].mac, from)) at = i;
+  if (at == count_) {
+    if (count_ == REMOTE_MAX_WANDS) return;
+    count_++;
+    memcpy(rows_[at].mac, from, 6);
+  }
+  rows_[at].hb = hb;
+  rows_[at].lastHeardMs = nowMs;
+  // Put it in its place; a new name can move it either way.
+  while (at > 0 && comesBefore(rows_[at].hb, rows_[at].mac, rows_[at - 1].hb, rows_[at - 1].mac)) {
+    const Row r = rows_[at];
+    rows_[at] = rows_[at - 1];
+    rows_[at - 1] = r;
+    at--;
+  }
+  while (at + 1 < count_ && comesBefore(rows_[at + 1].hb, rows_[at + 1].mac, rows_[at].hb, rows_[at].mac)) {
+    const Row r = rows_[at];
+    rows_[at] = rows_[at + 1];
+    rows_[at + 1] = r;
+    at++;
+  }
+}
+
+const RemoteModel::Row* RemoteModel::chosen() const {
+  for (uint8_t i = 0; i < count_; i++)
+    if (sameAddress(rows_[i].mac, chosenMac_)) return &rows_[i];
+  return nullptr;
+}
+
+uint8_t RemoteModel::groupEffect() const {
+  for (uint8_t i = 0; i < count_; i++)
+    if (!rows_[i].hb.solo) return rows_[i].hb.effect;
+  return count_ ? rows_[0].hb.effect : 0;
+}
+
+void RemoteModel::who(const Row& r, char* out, size_t n) const {
+  if (r.hb.name) snprintf(out, n, "%c", r.hb.name);
+  else snprintf(out, n, "%02X", r.mac[5]);
 }
 
 void RemoteModel::send(Cmd cmd, uint8_t arg, const uint8_t target[6], uint32_t nowMs) {
@@ -39,73 +79,277 @@ void RemoteModel::send(Cmd cmd, uint8_t arg, const uint8_t target[6], uint32_t n
   pendingNextMs_ = nowMs;
 }
 
+void RemoteModel::say(uint32_t nowMs, const char* format, ...) {
+  va_list args;
+  va_start(args, format);
+  vsnprintf(feedback_, sizeof feedback_, format, args);
+  va_end(args);
+  feedbackOn_ = true;
+  feedbackMs_ = nowMs;
+}
+
+void RemoteModel::move(uint8_t& cursor, uint8_t items, bool up) {
+  if (items == 0) return;
+  cursor = up ? (uint8_t)(cursor == 0 ? items - 1 : cursor - 1) : (uint8_t)(cursor + 1 >= items ? 0 : cursor + 1);
+}
+
+void RemoteModel::tick(uint32_t nowMs) {
+  if (screen_ != Screen::Home && keySeen_ && nowMs - lastKeyMs_ >= REMOTE_IDLE_MS) screen_ = Screen::Home;
+}
+
+void RemoteModel::back() {
+  switch (screen_) {
+    case Screen::Home: break;
+    case Screen::Menu: screen_ = Screen::Home; break;
+    case Screen::Effects: screen_ = effectsForWand_ ? Screen::Wand : Screen::Menu; break;
+    case Screen::Wand: screen_ = Screen::Menu; break;
+    case Screen::Name: screen_ = Screen::Wand; break;
+  }
+}
+
 void RemoteModel::key(RemoteKey k, uint32_t nowMs) {
-  switch (k) {
-    case RemoteKey::Up:
-      marked_ = marked_ == 0 ? count_ : (uint8_t)(marked_ - 1);
-      break;
-    case RemoteKey::Down:
-      marked_ = marked_ >= count_ ? 0 : (uint8_t)(marked_ + 1);
-      break;
-    case RemoteKey::Press:
-      send(Cmd::NextEffect, 0, marked_ == 0 ? ALL : rows_[marked_ - 1].mac, nowMs);
-      lastAction_ = marked_ == 0 ? "next effect: all" : "next effect: one";
-      break;
-    case RemoteKey::Left:
-      light_ = (uint8_t)((light_ + 1) % 3);
-      send(Cmd::Light, light_, ALL, nowMs);
-      lightSentOnce_ = true;
-      lightSentMs_ = nowMs;
-      lastAction_ = light_ == LIGHT_NORMAL ? "light: normal" : light_ == LIGHT_DIM ? "light: dim" : "light: dark";
-      break;
-    case RemoteKey::LongPress:
-      send(Cmd::Together, 0, ALL, nowMs);
-      lastAction_ = "everyone together";
-      break;
+  keySeen_ = true;
+  lastKeyMs_ = nowMs;
+  if (k == RemoteKey::LongPress) {
+    screen_ = Screen::Home;
+    return;
+  }
+  if (k == RemoteKey::Left) {
+    back();
+    return;
+  }
+  if (k == RemoteKey::Press) {
+    press(nowMs);
+    return;
+  }
+  const bool up = k == RemoteKey::Up;
+  switch (screen_) {
+    case Screen::Home: break;
+    case Screen::Menu: move(menuCursor_, (uint8_t)(MENU_FIXED + count_), up); break;
+    case Screen::Effects: move(effectCursor_, EFFECT_COUNT, up); break;
+    case Screen::Wand: move(wandCursor_, WAND_ITEMS, up); break;
+    case Screen::Name: letter_ = up ? (letter_ <= 'A' ? 'Z' : (char)(letter_ - 1)) : (letter_ >= 'Z' ? 'A' : (char)(letter_ + 1)); break;
+  }
+}
+
+void RemoteModel::press(uint32_t nowMs) {
+  char name[4];
+  const Row* wand = chosen();
+  if (wand) who(*wand, name, sizeof name);
+  switch (screen_) {
+    case Screen::Home:
+      screen_ = Screen::Menu;
+      menuCursor_ = 0;
+      return;
+
+    case Screen::Menu:
+      if (menuCursor_ >= MENU_FIXED + count_) menuCursor_ = 0;  // a row that is not there
+      switch (menuCursor_) {
+        case 0:
+          screen_ = Screen::Effects;
+          effectsForWand_ = false;
+          effectCursor_ = (uint8_t)(groupEffect() % EFFECT_COUNT);
+          return;
+        case 1:
+          send(Cmd::Together, 0, ALL, nowMs);
+          say(nowMs, "everyone together");
+          return;
+        case 2:
+          light_ = (uint8_t)((light_ + 1) % 3);
+          stateSentOnce_ = false;  // goes out at once
+          say(nowMs, "light: %s", LIGHT_NAMES[light_]);
+          return;
+        case 3:
+          send(Cmd::Show, 0, ALL, nowMs);
+          say(nowMs, "the show!");
+          return;
+        case 4: {
+          uint8_t step = 0;
+          for (uint8_t i = 0; i < 4; i++)
+            if (AUTO_STEPS[i] == autoMinutes_) step = i;
+          autoMinutes_ = AUTO_STEPS[(step + 1) % 4];
+          stateSentOnce_ = false;
+          if (autoMinutes_) say(nowMs, "new effect every %u min", (unsigned)autoMinutes_);
+          else say(nowMs, "auto change off");
+          return;
+        }
+        default:
+          memcpy(chosenMac_, rows_[menuCursor_ - MENU_FIXED].mac, 6);
+          screen_ = Screen::Wand;
+          wandCursor_ = 0;
+          return;
+      }
+
+    case Screen::Effects:
+      if (effectsForWand_ && wand) {
+        send(Cmd::SetEffect, effectCursor_, wand->mac, nowMs);
+        say(nowMs, "%s: wand %s", effectName(effectCursor_), name);
+      } else {
+        send(Cmd::SetEffect, effectCursor_, ALL, nowMs);
+        say(nowMs, "%s: all wands", effectName(effectCursor_));
+      }
+      return;
+
+    case Screen::Wand:
+      if (!wand) {
+        screen_ = Screen::Menu;
+        return;
+      }
+      switch (wandCursor_) {
+        case 0:
+          screen_ = Screen::Effects;
+          effectsForWand_ = true;
+          effectCursor_ = (uint8_t)(wand->hb.effect % EFFECT_COUNT);
+          return;
+        case 1:
+          send(Cmd::SetSolo, wand->hb.solo ? 0 : 1, wand->mac, nowMs);
+          say(nowMs, "wand %s: %s", name, wand->hb.solo ? "together" : "solo");
+          return;
+        case 2: {
+          const uint8_t next = (uint8_t)((wand->hb.colourIndex + 1) % PALETTE_SIZE);
+          send(Cmd::SetColour, next, wand->mac, nowMs);
+          say(nowMs, "wand %s: colour %u", name, (unsigned)(next + 1));
+          return;
+        }
+        case 3:
+          send(Cmd::Find, 0, wand->mac, nowMs);
+          say(nowMs, "wand %s is blinking", name);
+          return;
+        default:
+          screen_ = Screen::Name;
+          letter_ = wand->hb.name ? wand->hb.name : 'A';
+          return;
+      }
+
+    case Screen::Name:
+      if (wand) {
+        send(Cmd::SetName, (uint8_t)letter_, wand->mac, nowMs);
+        say(nowMs, "wand %s is now %c", name, letter_);
+      }
+      screen_ = Screen::Wand;
+      return;
   }
 }
 
 bool RemoteModel::nextOutgoing(uint32_t nowMs, Message& out) {
-  out.type = MsgType::Command;
+  if (!started_) {
+    started_ = true;
+    startMs_ = nowMs;
+  }
   if (pendingLeft_ && (int32_t)(nowMs - pendingNextMs_) >= 0) {
+    out.type = MsgType::Command;
     out.command = pending_;
     pendingLeft_--;
     pendingNextMs_ = nowMs + REPEAT_GAP_MS;
     return true;
   }
-  // The light level is repeated, so a wand that is switched on later follows.
-  if (!pendingLeft_ && (!lightSentOnce_ || nowMs - lightSentMs_ >= REMOTE_LIGHT_REPEAT_MS)) {
-    lightSentOnce_ = true;
-    lightSentMs_ = nowMs;
-    out.command.id = nextId_++;
-    memcpy(out.command.target, ALL, 6);
-    out.command.cmd = Cmd::Light;
-    out.command.arg = light_;
+  // No wand heard since starting: begin from normal light, no automatic change.
+  if (!adopted_ && nowMs - startMs_ >= REMOTE_ADOPT_MS) adopted_ = true;
+  if (adopted_ && !pendingLeft_ && (!stateSentOnce_ || nowMs - stateSentMs_ >= REMOTE_STATE_MS)) {
+    stateSentOnce_ = true;
+    stateSentMs_ = nowMs;
+    out.type = MsgType::State;
+    out.state = {light_, autoMinutes_};
     return true;
   }
   return false;
 }
 
-void RemoteModel::line(uint8_t i, uint32_t nowMs, char* out, size_t n) const {
-  const char mark = i == marked_ ? '>' : ' ';
-  if (i == 0) {
-    snprintf(out, n, "%cALL  light: %s", mark, LIGHT_NAMES[light_ % 3]);
-    return;
+// The first of `items` lines to show so that the marked one is on the screen.
+static uint8_t firstShown(uint8_t cursor, uint8_t items) {
+  if (items <= REMOTE_LINES || cursor < 2) return 0;
+  const uint8_t last = (uint8_t)(items - REMOTE_LINES);
+  return (uint8_t)(cursor - 2) > last ? last : (uint8_t)(cursor - 2);
+}
+
+void RemoteModel::screen(uint32_t nowMs, char lines[REMOTE_LINES][REMOTE_LINE]) const {
+  for (uint8_t i = 0; i < REMOTE_LINES; i++) lines[i][0] = 0;
+  const size_t n = REMOTE_LINE;
+  const bool feedback = feedbackOn_ && nowMs - feedbackMs_ < REMOTE_FEEDBACK_MS;
+  char name[4] = "?";
+  const Row* wand = chosen();
+  if (wand) who(*wand, name, sizeof name);
+
+  switch (screen_) {
+    case Screen::Home: {
+      if (count_ == 0) snprintf(lines[1], n, "no wand heard yet");
+      for (uint8_t i = 0; i < count_ && i < REMOTE_LINES - 1; i++) {
+        const Row& r = rows_[i];
+        char id[4];
+        who(r, id, sizeof id);
+        const uint32_t age = nowMs - r.lastHeardMs;
+        if (age >= REMOTE_LOST_MS) {
+          snprintf(lines[i], n, "%s\tlost %us", id, (unsigned)(age / 1000 > 999 ? 999 : age / 1000));
+          continue;
+        }
+        const unsigned pct = r.hb.batteryPct > 100 ? 100 : r.hb.batteryPct;
+        // A low cell blinks: the number is left out every other half second.
+        const bool hidden = pct < REMOTE_LOW_PERCENT && (nowMs / 500) % 2 == 1;
+        char percent[6] = "";
+        if (!hidden) snprintf(percent, sizeof percent, "%u%%", pct);
+        snprintf(lines[i], n, "%s\t%s\t%s\t%s", id, effectShortName(r.hb.effect), r.hb.solo ? "solo" : "together", percent);
+      }
+      snprintf(lines[REMOTE_LINES - 1], n, "%s", feedback ? feedback_ : "press: menu");
+      return;
+    }
+
+    case Screen::Menu: {
+      const uint8_t items = (uint8_t)(MENU_FIXED + count_);
+      const uint8_t first = firstShown(menuCursor_, items);
+      for (uint8_t line = 0; line < REMOTE_LINES && first + line < items; line++) {
+        const uint8_t item = (uint8_t)(first + line);
+        const char* mark = item == menuCursor_ ? "> " : "   ";
+        switch (item) {
+          case 0: snprintf(lines[line], n, "%sEffect: %s", mark, count_ ? effectName(groupEffect()) : "-"); break;
+          case 1: snprintf(lines[line], n, "%sEveryone together", mark); break;
+          case 2: snprintf(lines[line], n, "%sLight: %s", mark, LIGHT_NAMES[light_ % 3]); break;
+          case 3: snprintf(lines[line], n, "%sShow!", mark); break;
+          case 4:
+            if (autoMinutes_) snprintf(lines[line], n, "%sAuto change: %u min", mark, (unsigned)autoMinutes_);
+            else snprintf(lines[line], n, "%sAuto change: off", mark);
+            break;
+          default: {
+            const Row& r = rows_[item - MENU_FIXED];
+            char id[4];
+            who(r, id, sizeof id);
+            snprintf(lines[line], n, "%sWand %s%s", mark, id, nowMs - r.lastHeardMs >= REMOTE_LOST_MS ? " (lost)" : "");
+          }
+        }
+      }
+      break;
+    }
+
+    case Screen::Effects: {
+      const uint8_t first = firstShown(effectCursor_, EFFECT_COUNT);
+      for (uint8_t line = 0; line < REMOTE_LINES; line++) {
+        const uint8_t item = (uint8_t)(first + line);
+        snprintf(lines[line], n, "%s%s", item == effectCursor_ ? "> " : "   ", effectName(item));
+      }
+      break;
+    }
+
+    case Screen::Wand: {
+      if (!wand) {
+        snprintf(lines[1], n, "that wand is gone");
+        break;
+      }
+      const char* marks[WAND_ITEMS];
+      for (uint8_t i = 0; i < WAND_ITEMS; i++) marks[i] = i == wandCursor_ ? "> " : "   ";
+      snprintf(lines[0], n, "%sEffect: %s", marks[0], effectName(wand->hb.effect));
+      snprintf(lines[1], n, "%sTogether: %s", marks[1], wand->hb.solo ? "no" : "yes");
+      snprintf(lines[2], n, "%sColour: %u of %u", marks[2], (unsigned)(wand->hb.colourIndex % PALETTE_SIZE + 1), (unsigned)PALETTE_SIZE);
+      snprintf(lines[3], n, "%sFind it", marks[3]);
+      if (wand->hb.name) snprintf(lines[4], n, "%sName: %c", marks[4], wand->hb.name);
+      else snprintf(lines[4], n, "%sName: none (%s)", marks[4], name);
+      break;
+    }
+
+    case Screen::Name:
+      snprintf(lines[0], n, "Letter for wand %s:", name);
+      snprintf(lines[2], n, "          <  %c  >", letter_);
+      snprintf(lines[4], n, "press: save   left: back");
+      return;
   }
-  if (i > count_) {
-    out[0] = 0;
-    return;
-  }
-  const Row& r = rows_[i - 1];
-  char name[6];
-  snprintf(name, sizeof name, "%02X%02X", r.mac[4], r.mac[5]);
-  for (uint8_t k = 0; k < nameCount_; k++)
-    if (sameAddress(names_[k].mac, r.mac)) snprintf(name, sizeof name, "%s", names_[k].name);
-  const uint32_t age = (nowMs - r.lastHeardMs) / 1000;
-  if (nowMs - r.lastHeardMs >= REMOTE_LOST_MS) {
-    snprintf(out, n, "%c%-5s lost %us", mark, name, (unsigned)(age > 999 ? 999 : age));
-    return;
-  }
-  snprintf(out, n, "%c%-5s %-4s %c %3u%% %us", mark, name, effectShortName(r.hb.effect), r.hb.solo ? 'S' : 'T',
-           (unsigned)r.hb.batteryPct, (unsigned)age);
+  // What was just sent covers the bottom line for a moment.
+  if (feedback) snprintf(lines[REMOTE_LINES - 1], n, "%s", feedback_);
 }

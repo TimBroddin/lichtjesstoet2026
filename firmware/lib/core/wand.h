@@ -16,6 +16,7 @@ struct Settings {
   bool solo;
   uint8_t colourIndex;
   bool colourChosen;  // false: the colour comes from the hardware address
+  char name;          // the letter the parent gave it from the remote, 'A'..'Z', or 0
 };
 
 struct Received {
@@ -60,6 +61,7 @@ class Wand {
   Settings settings() const { return settings_; }
   BatteryLevel batteryLevel() const { return battery_.level(); }
   uint8_t light() const { return light_; }
+  uint8_t autoMinutes() const { return autoMinutes_; }
   uint8_t wandCount(uint32_t nowMs) const { return sync_.wandCount(nowMs); }
 
  private:
@@ -68,6 +70,8 @@ class Wand {
   void renderEffect(const EffectInput& in, uint32_t nowMs, WandOutputs& out);
   void setSolo(bool solo, uint32_t nowMs);
   void onReceived(const Received& r, uint32_t nowMs, bool dark);
+  void onCommand(const Command& c, uint32_t nowMs, bool dark);
+  void autoChange(uint32_t nowMs);
   Rgb ownColour() const { return paletteColour(settings_.colourIndex); }
 
   uint8_t mac_[6];
@@ -86,6 +90,17 @@ class Wand {
   bool holdSwitchedMode_ = false;  // this press already switched solo/together
   uint32_t signStartMs_ = 0;
   uint8_t light_ = LIGHT_NORMAL;
+  // What the remote's State says. Not saved: a wand switched on is at normal
+  // light with no automatic change until it hears the remote.
+  bool haveState_ = false;
+  uint32_t lastStateMs_ = 0;
+  uint8_t autoMinutes_ = 0;
+  bool autoArmed_ = false;     // autoPeriod_ holds the period the clock is in
+  uint32_t autoPeriod_ = 0;
+  bool finding_ = false;
+  uint32_t findStartMs_ = 0;
+  bool showing_ = false;
+  uint32_t showStartMs_ = 0;
   int32_t batteryMv_ = -1;
   uint32_t starts_ = 0;        // counts effect starts, for their random seed
   // A change of effect is soft: for FADE_MS the effect that was left is still

@@ -64,6 +64,12 @@ constexpr uint32_t PEER_TIMEOUT_MS = 3000;  // a wand not heard this long is not
 constexpr uint8_t REPEATS = 3;              // pulses and commands are sent this often
 constexpr uint32_t REPEAT_GAP_MS = 30;
 
+// ---- the remote's extras ----
+constexpr uint32_t STATE_TIMEOUT_MS = 60000;  // no State from the remote this long: back to normal light
+constexpr uint32_t FIND_MS = 3000;            // "find it": blink white this long
+constexpr uint32_t FIND_BLINK_MS = 500;       // twice a second
+constexpr uint32_t SHOW_MS = 10000;
+
 // ---- timing ----
 constexpr uint32_t FADE_MS = 600;     // one effect into the next, and black into the first
 constexpr uint32_t FRAME_US = 16667;  // 60 frames a second

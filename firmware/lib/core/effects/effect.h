@@ -40,6 +40,8 @@ extern const uint8_t EFFECT_COUNT;
 
 // For the remote, which has no effect code: the short name of effect i.
 const char* effectShortName(uint8_t i);
+// And its name as the remote's menu shows it.
+const char* effectName(uint8_t i);
 
 // A small random number generator, so effects are repeatable in tests.
 struct Rng {

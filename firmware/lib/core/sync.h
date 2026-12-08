@@ -43,6 +43,11 @@ class Sync {
   uint8_t wandCount(uint32_t nowMs) const;
   // This wand's place among them, by hardware address.
   uint8_t wandIndex(uint32_t nowMs) const;
+  // For the show, which every wand in range joins, solo ones too: how many
+  // there are, and this wand's place among them. The order is by the letter
+  // the parent gave (wands without one come last), then by hardware address.
+  uint8_t everyoneCount(uint32_t nowMs) const;
+  uint8_t everyoneIndex(uint32_t nowMs, char ownName) const;
   // True when it is time to send a heartbeat (and notes that one is sent).
   bool heartbeatDue(uint32_t nowMs);
 
@@ -50,6 +55,7 @@ class Sync {
   struct Peer {
     bool used = false;
     bool solo = false;
+    char name = 0;
     uint8_t mac[6] = {};
     uint32_t lastHeardMs = 0;
   };

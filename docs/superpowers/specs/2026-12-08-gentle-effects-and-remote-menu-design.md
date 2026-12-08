@@ -229,7 +229,7 @@ today):
 | Set solo (on/off) | That wand leaves or rejoins. |
 | Set colour (number) | Takes that colour of the palette of eight and saves it. |
 | Set name (letter) | Saves the letter. |
-| Find | Blinks its whole panel and star white twice a second for 3 s, then carries on. |
+| Find | Blinks its whole panel and star white twice a second for 3 s, then carries on. Seen even when the light is set to dark (at the dim level). |
 | Show | Starts the show (below). |
 
 "Next effect" is no longer sent.
@@ -301,7 +301,9 @@ of the eight. *Find it* makes it blink. *Name* opens a letter picker: up
 and down step through A to Z, press saves, left leaves it unchanged.
 
 After any choice that sends something, the bottom line says what was sent
-for two seconds, for example "snow: all wands".
+for two seconds, for example "snow: all wands". The marked line stays in
+the middle of the screen where the list is long enough, so the bottom line
+does not cover it.
 
 The remote's old key meanings (left steps the light, long press puts
 everyone together) go; both are now menu lines.
