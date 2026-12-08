@@ -162,6 +162,14 @@ them within about a second.
   wand ignores effect changes from the others and does not send its own, and
   it runs on its own clock, so it is out of step even when it happens to show
   the same effect **(call)**. It still shows and sends flick pulses (below).
+- Hold for three seconds: lights off (added 8 December, after Tim found that
+  the wand lights up while it charges). The panel and star go black while the
+  button is still held, and the board sleeps once it is let go. Any press
+  wakes the wand, in the effect and mode it had. The hold passes the long
+  press on its way, so the mode switches at 0.8 s and is put back at three
+  seconds. This is not a real off: the dark LEDs still draw their idle
+  current (estimated 0.1–0.25 A, not measured), so the switch is what saves
+  the cell. A sleeping wand does not hear the remote.
 - Hold the button while switching on: choose this wand's own colour. The wand
   steps through a palette of colours once per second; releasing the button
   saves the one showing. **(call)**
@@ -392,7 +400,8 @@ way is plain logic with no hardware in it, and can be tested on a computer.
 - **Hardware-free logic (unit-tested on the host):**
   - Panel mapping: (around, along) → LED index, with settings for zigzag
     wiring and which corner is first.
-  - Button gestures: short press, long press, held at power-on.
+  - Button gestures: short press, long press, three-second hold, held at
+    power-on.
   - Motion: up/down direction, shake amount, flick detection from raw
     accelerometer/gyro samples.
   - Sync: the clock and effect-change rules, message encode/decode, pulse
@@ -426,7 +435,8 @@ As built (4 December), in `firmware/`:
   wand held still and upright, and a cell reading under 2.0 V counts as "no
   cell" and is ignored.
 - For testing without a button or joystick, both programs take keys on the
-  serial line: the wand `s` (short press) and `l` (long press); the remote
+  serial line: the wand `s` (short press), `l` (long press) and `o` (the three-second
+  hold for lights off); the remote
   `u`, `d`, `l`, `p` and `P` (long press).
 - Not yet seen on real LEDs: everything about the panel and star (LED type,
   colour order, wiring pattern, the current model behind the cap).
@@ -454,6 +464,10 @@ As built (4 December), in `firmware/`:
   8 December: with the firmware's settings as they are, the test program's
   patterns show the right colours on the panel (Tim: "colors match") and the
   Jewel behind it works on the same data wire (Tim: "star works").
+- Lights off (three-second hold): built and tested on the computer on
+  8 December, not yet run on a board. To check: the LEDs stay black while
+  asleep, a press wakes the wand without starting colour picking, and
+  whether the cell charges with the lights off and the switch on.
 - The board stays cool and the voltage holds with the panel at the 700 mA
   cap.
 - Run one cell down under supervision and note the cell voltage at which the

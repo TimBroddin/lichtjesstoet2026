@@ -43,14 +43,36 @@ void test_long_press_fires_at_800ms_while_held() {
   TEST_ASSERT_EQUAL_size_t(1, s.size());
 }
 
-void test_ten_second_hold_is_one_long_press() {
+void test_ten_second_hold_is_one_long_press_and_one_off() {
   Button b;
   std::vector<Seen> s;
   run(b, false, 0, 100, s);
   run(b, true, 100, 10100, s);
   run(b, false, 10100, 10300, s);
+  TEST_ASSERT_EQUAL_size_t(2, s.size());
+  TEST_ASSERT_TRUE(s[0].event == ButtonEvent::Long);
+  TEST_ASSERT_TRUE(s[1].event == ButtonEvent::Off);
+  TEST_ASSERT_TRUE(s[1].at >= 3100 && s[1].at <= 3140);
+}
+
+void test_a_two_second_hold_is_only_a_long_press() {
+  Button b;
+  std::vector<Seen> s;
+  run(b, false, 0, 100, s);
+  run(b, true, 100, 2100, s);
+  run(b, false, 2100, 2300, s);
   TEST_ASSERT_EQUAL_size_t(1, s.size());
   TEST_ASSERT_TRUE(s[0].event == ButtonEvent::Long);
+}
+
+void test_held_at_switch_on_never_gives_off() {
+  Button b;
+  std::vector<Seen> s;
+  run(b, true, 0, 10000, s);
+  TEST_ASSERT_EQUAL_size_t(0, s.size());
+  run(b, false, 10000, 10100, s);
+  TEST_ASSERT_EQUAL_size_t(1, s.size());
+  TEST_ASSERT_TRUE(s[0].event == ButtonEvent::BootRelease);
 }
 
 void test_bounce_is_not_a_press() {
@@ -100,7 +122,9 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_short_press);
   RUN_TEST(test_long_press_fires_at_800ms_while_held);
-  RUN_TEST(test_ten_second_hold_is_one_long_press);
+  RUN_TEST(test_ten_second_hold_is_one_long_press_and_one_off);
+  RUN_TEST(test_a_two_second_hold_is_only_a_long_press);
+  RUN_TEST(test_held_at_switch_on_never_gives_off);
   RUN_TEST(test_bounce_is_not_a_press);
   RUN_TEST(test_bounce_on_release_does_not_add_a_press);
   RUN_TEST(test_held_at_switch_on_then_a_normal_press);

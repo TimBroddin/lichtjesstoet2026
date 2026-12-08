@@ -87,9 +87,21 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
 
   const ButtonEvent event = button_.update(in.buttonDown, now);
   if (button_.bootHold()) pickMs_ = button_.heldMs(now);
+  if (button_.heldMs(now) == 0) holdSwitchedMode_ = false;
+  if (event == ButtonEvent::Off) {
+    // The hold passed the long press on its way here. Put the mode back.
+    if (holdSwitchedMode_) {
+      setSolo(!settings_.solo, now);
+      signOn_ = false;
+    }
+    asleep_ = true;
+  }
   if (!dark) {
     if (event == ButtonEvent::Short) nextEffect();
-    if (event == ButtonEvent::Long) setSolo(!settings_.solo, now);
+    if (event == ButtonEvent::Long) {
+      setSolo(!settings_.solo, now);
+      holdSwitchedMode_ = true;
+    }
     if (event == ButtonEvent::BootRelease) {
       settings_.colourIndex = (uint8_t)((pickMs_ / COLOUR_STEP_MS) % PALETTE_SIZE);
       settings_.colourChosen = true;
@@ -98,7 +110,7 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
   }
 
   const bool picking = button_.bootHold() && !dark;
-  if (in.motion.flick && !dark && !picking) {
+  if (in.motion.flick && !dark && !picking && !asleep_) {
     pulses_.start(ownColour(), now);
     pulseOut_ = {++pulseId_, ownColour()};
     pulseLeft_ = REPEATS;
@@ -110,7 +122,11 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
   if (light_ == LIGHT_DIM && out.brightness > BRIGHTNESS_REMOTE_DIM) out.brightness = BRIGHTNESS_REMOTE_DIM;
   if (light_ == LIGHT_DARK) out.brightness = 0;
 
-  if (dark) {
+  out.sleep = asleep_;
+  if (asleep_) {
+    out.frame.fill({0, 0, 0});
+    out.star.fill({0, 0, 0, 0});
+  } else if (dark) {
     // Only one dim red blink in the star: switch off and swap the cell.
     out.frame.fill({0, 0, 0});
     out.star.fill({0, 0, 0, 0});

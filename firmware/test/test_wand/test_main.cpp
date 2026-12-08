@@ -335,6 +335,75 @@ void test_remote_everyone_together() {
   TEST_ASSERT_TRUE(onlyWhiteRings());
 }
 
+static bool starBlack() {
+  for (const Rgbw& l : out.star.led)
+    if (l.r || l.g || l.b || l.w) return false;
+  return true;
+}
+
+void test_a_three_second_hold_turns_the_lights_off_and_asks_for_sleep() {
+  fresh();
+  Wand w({0, false, 0, true}, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 100);
+  TEST_ASSERT_FALSE(out.sleep);
+  step(w, now, true, 2900);  // not yet
+  TEST_ASSERT_FALSE(out.sleep);
+  step(w, now, true, 300);   // 3.2 s held
+  TEST_ASSERT_TRUE(out.sleep);
+  TEST_ASSERT_TRUE(allBlack());
+  TEST_ASSERT_TRUE(starBlack());
+  step(w, now, false, 500);  // it stays off after the button is let go
+  TEST_ASSERT_TRUE(out.sleep);
+  TEST_ASSERT_TRUE(allBlack());
+}
+
+void test_the_hold_for_off_leaves_the_mode_as_it_was() {
+  // The hold passes the long press on its way, which switches the mode. That
+  // must be undone, in the wand and in what is saved.
+  fresh();
+  Wand w({0, false, 0, true}, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 100);
+  step(w, now, true, 3200);
+  TEST_ASSERT_TRUE(out.sleep);
+  TEST_ASSERT_FALSE(w.settings().solo);
+  Wand solo({0, true, 0, true}, MAC);
+  now = 0;
+  step(solo, now, false, 100);
+  step(solo, now, true, 3200);
+  TEST_ASSERT_TRUE(solo.settings().solo);
+}
+
+void test_a_long_press_alone_does_not_ask_for_sleep() {
+  fresh();
+  Wand w({0, false, 0, true}, MAC);
+  uint32_t now = 0;
+  press(w, now, 2000);
+  TEST_ASSERT_FALSE(out.sleep);
+  TEST_ASSERT_TRUE(w.settings().solo);
+}
+
+void test_the_hold_for_off_also_works_on_an_empty_cell() {
+  fresh();
+  Wand w({1, false, 0, true}, MAC);
+  frame(w, 1000, false, 3150);  // dark: the cell is empty
+  uint32_t now = 2000;
+  step(w, now, true, 3200);
+  TEST_ASSERT_TRUE(out.sleep);
+  TEST_ASSERT_TRUE(starBlack());  // not even the red blink
+  TEST_ASSERT_FALSE(w.settings().solo);
+}
+
+void test_holding_at_switch_on_does_not_turn_the_lights_off() {
+  fresh();
+  Wand w({2, false, 0, false}, MAC);
+  uint32_t now = 0;
+  step(w, now, true, 5000);
+  TEST_ASSERT_FALSE(out.sleep);
+  TEST_ASSERT_FALSE(allBlack());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_starts_in_the_saved_effect_and_mode);
@@ -357,5 +426,10 @@ int main() {
   RUN_TEST(test_remote_commands_for_another_wand_are_ignored);
   RUN_TEST(test_remote_light_levels);
   RUN_TEST(test_remote_everyone_together);
+  RUN_TEST(test_a_three_second_hold_turns_the_lights_off_and_asks_for_sleep);
+  RUN_TEST(test_the_hold_for_off_leaves_the_mode_as_it_was);
+  RUN_TEST(test_a_long_press_alone_does_not_ask_for_sleep);
+  RUN_TEST(test_the_hold_for_off_also_works_on_an_empty_cell);
+  RUN_TEST(test_holding_at_switch_on_does_not_turn_the_lights_off);
   return UNITY_END();
 }

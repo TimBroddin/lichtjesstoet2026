@@ -41,6 +41,9 @@ struct WandOutputs {
   bool settingsChanged;  // true in the frame where something to save changed
   Message tx[TX_MAX];    // what to broadcast
   uint8_t txCount;
+  // The button was held for OFF_PRESS_MS: frame and star are black from here
+  // on, and the board may go to sleep. It stays true until the wand restarts.
+  bool sleep;
 };
 
 class Wand {
@@ -71,6 +74,8 @@ class Wand {
   uint32_t lastMs_ = 0;
   uint32_t pickMs_ = 0;        // how long the button has been held at switch-on
   bool signOn_ = false;
+  bool asleep_ = false;
+  bool holdSwitchedMode_ = false;  // this press already switched solo/together
   uint32_t signStartMs_ = 0;
   uint8_t light_ = LIGHT_NORMAL;
   int32_t batteryMv_ = -1;

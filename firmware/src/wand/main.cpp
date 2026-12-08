@@ -3,8 +3,16 @@
 //
 // It runs with parts missing: no motion sensor gives a wand without motion,
 // no panel just sends bytes to nothing, no cell means no battery handling.
+//
+// Lights off: when the wand asks for sleep (button held three seconds), the
+// board goes into deep sleep with the LEDs black. A press on the button wakes
+// it, which is a restart. The LEDs still draw their idle current while dark,
+// so this is not a replacement for the switch.
 #include <Arduino.h>
+#include <driver/gpio.h>
+#include <driver/rtc_io.h>
 #include <esp_mac.h>
+#include <esp_sleep.h>
 
 #include "../hw/battery_adc.h"
 #include "../hw/imu.h"
@@ -26,6 +34,9 @@ static bool haveRadio = false;
 static int32_t batteryMv = -1;   // a reading not yet given to the wand
 static uint32_t lastBatteryMs = 0;
 static uint32_t lastImuMs = 0;
+// After a wake by the button, that press is still held. It is not passed on
+// until the button has been let go, or it would start colour picking.
+static bool ignoreButton = false;
 
 static const char* levelName(BatteryLevel l) {
   switch (l) {
@@ -45,8 +56,35 @@ static void readBattery() {
   lastBatteryMs = millis();
 }
 
+// Black LEDs, then deep sleep until the button is pressed. Does not return:
+// waking is a restart.
+static void lightsOff() {
+  memset(wire, 0, sizeof wire);
+  ledShow(wire);
+  // The button is still held from the gesture. Wait until it has been up for
+  // 50 ms, or the sleep would end at once.
+  for (uint32_t upSince = millis(); millis() - upSince < 50; delay(5))
+    if (digitalRead(PIN_BUTTON) == LOW) upSince = millis();
+  Serial.println("Lights off. Press the button to wake.");
+  Serial.flush();
+
+  // Hold the data line low, so the sleeping board cannot feed noise to the LEDs.
+  pinMode(PIN_LED_DATA, OUTPUT);
+  digitalWrite(PIN_LED_DATA, LOW);
+  gpio_hold_en((gpio_num_t)PIN_LED_DATA);
+
+  rtc_gpio_pullup_en((gpio_num_t)PIN_BUTTON);
+  rtc_gpio_pulldown_dis((gpio_num_t)PIN_BUTTON);
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, 0);
+  esp_deep_sleep_start();
+}
+
 void setup() {
   Serial.begin(115200);
+  // Give both pins back after a sleep; this does nothing on a normal start.
+  gpio_hold_dis((gpio_num_t)PIN_LED_DATA);
+  rtc_gpio_deinit((gpio_num_t)PIN_BUTTON);
+  ignoreButton = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   ledBegin();
   batteryBegin();
@@ -59,6 +97,7 @@ void setup() {
   static Wand theWand(settingsLoad(), mac);
   wand = &theWand;
 
+  if (ignoreButton) Serial.println("\nWoken by the button.");
   Serial.printf("\nWand %02X:%02X:%02X:%02X:%02X:%02X  sensor %s  radio %s  cell %d mV\n", mac[0], mac[1], mac[2], mac[3],
                 mac[4], mac[5], haveImu ? "found" : "NOT FOUND (no motion)", haveRadio ? "on" : "FAILED", (int)batteryMv);
 }
@@ -88,14 +127,20 @@ void loop() {
   const uint8_t rxCount = haveRadio ? radioTake(rx, 8) : 0;
 
   // For testing without a button: 's' on the serial line is a short press,
-  // 'l' a long one.
+  // 'l' a long one, 'o' the three-second hold for lights off.
   static uint32_t fakePressUntil = 0;
   while (Serial.available()) {
     const int c = Serial.read();
     if (c == 's') fakePressUntil = now + 150;
     if (c == 'l') fakePressUntil = now + LONG_PRESS_MS + 300;
+    if (c == 'o') fakePressUntil = now + OFF_PRESS_MS + 300;
   }
-  const bool buttonDown = digitalRead(PIN_BUTTON) == LOW || (int32_t)(fakePressUntil - now) > 0;
+  bool realDown = digitalRead(PIN_BUTTON) == LOW;
+  if (ignoreButton) {
+    if (!realDown) ignoreButton = false;
+    realDown = false;
+  }
+  const bool buttonDown = realDown || (int32_t)(fakePressUntil - now) > 0;
 
   wand->tick({now, buttonDown, motion, batteryMv, rx, rxCount}, out);
   batteryMv = -1;
@@ -110,6 +155,7 @@ void loop() {
 
   for (uint8_t i = 0; i < out.txCount; i++) radioSend(out.tx[i]);
   if (out.settingsChanged) settingsSave(wand->settings());
+  if (out.sleep) lightsOff();
 
   frames++;
   if (now - lastReportMs >= 1000) {

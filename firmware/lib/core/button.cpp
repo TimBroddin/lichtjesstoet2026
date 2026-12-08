@@ -17,7 +17,7 @@ ButtonEvent Button::update(bool down, uint32_t nowMs) {
     stable_ = lastRaw_;
     if (stable_) {
       pressedAt_ = changedAt_;
-      longFired_ = false;
+      longFired_ = offFired_ = false;
     } else if (boot_) {
       boot_ = false;
       return ButtonEvent::BootRelease;
@@ -28,6 +28,10 @@ ButtonEvent Button::update(bool down, uint32_t nowMs) {
   if (stable_ && !boot_ && !longFired_ && nowMs - pressedAt_ >= LONG_PRESS_MS) {
     longFired_ = true;
     return ButtonEvent::Long;
+  }
+  if (stable_ && !boot_ && !offFired_ && nowMs - pressedAt_ >= OFF_PRESS_MS) {
+    offFired_ = true;
+    return ButtonEvent::Off;
   }
   return ButtonEvent::None;
 }

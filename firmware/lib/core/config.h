@@ -26,6 +26,7 @@ constexpr uint8_t BRIGHTNESS_REMOTE_DIM = 60;  // the remote's "dim"
 // ---- the button ----
 constexpr uint32_t DEBOUNCE_MS = 30;
 constexpr uint32_t LONG_PRESS_MS = 800;
+constexpr uint32_t OFF_PRESS_MS = 3000;   // held this long: lights off
 constexpr uint32_t COLOUR_STEP_MS = 1000;  // colour picking: one colour a second
 
 // ---- the cell ----
