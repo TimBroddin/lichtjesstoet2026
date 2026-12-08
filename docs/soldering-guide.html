@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soldering a wand</title>
+<style>
+  .wrap { font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #222); font-size: 15px; line-height: 1.5; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .top h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  .wands { display: flex; gap: 4px; }
+  [hidden] { display: none !important; }
+  .top h1 { flex: 1; }
+  .modebtn { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border, #ccc); background: transparent; color: var(--foreground, #222); cursor: pointer; }
+  .rowx { padding: 14px 0 6px; border-bottom: 1px solid var(--border, #ccc); }
+  .rowx:first-child { padding-top: 0; }
+  .rowx:last-child { border-bottom: 0; }
+  .rowx .step { min-height: 0; margin-top: 10px; }
+  .wands button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border, #ccc); background: transparent; color: var(--muted-foreground, #666); cursor: pointer; }
+  .wands button[aria-pressed="true"] { background: var(--secondary, #eee); color: var(--foreground, #222); border-color: var(--foreground, #222); }
+  .ticks { display: flex; gap: 3px; margin-bottom: 12px; }
+  .ticks button { flex: 1 1 0; min-width: 0; height: 18px; padding: 6px 0; border: 0; background: transparent; cursor: pointer; }
+  .ticks button i { display: block; height: 6px; border-radius: 3px; background: var(--border, #ccc); }
+  .ticks button.done i { background: var(--success, #2f9e5f); }
+  .ticks button.now i { background: var(--foreground, #222); }
+  .ticks button.gap { margin-left: 8px; }
+  .stage { border: 1px solid var(--border, #ccc); border-radius: var(--radius, 8px); padding: 8px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: var(--font-sans, system-ui, sans-serif); fill: var(--foreground, #222); }
+  .pcb { fill: #1c1f24; stroke: var(--border, #888); stroke-width: 1; }
+  .part { fill: #3a3f47; }
+  .shield { fill: #b9bec6; }
+  .lbl { fill: #c9ced6; font-size: 9px; }
+  svg text.lbl { fill: #c9ced6; }
+  .hole { fill: #1c1f24; stroke: #c9a34a; stroke-width: 2; }
+  .panel { --c: var(--chart-1, #d9485f); }
+  .sensor { --c: var(--chart-2, #2f9e8f); }
+  .button { --c: var(--chart-3, #d08a1c); }
+  .probe { --c: var(--foreground, #222); }
+  .used { fill: var(--c); stroke: var(--c); stroke-width: 2; }
+  svg text.hl { font-size: 9px; fill: var(--muted-foreground, #666); font-family: var(--font-mono, ui-monospace, monospace); }
+  svg text.hl.was { fill: var(--c); }
+  svg text.hl.cur { fill: var(--c); font-weight: 700; font-size: 12px; }
+  .ring { fill: none; stroke: var(--c); stroke-width: 2.5; animation: pulse 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+  .lead { stroke: var(--c); stroke-width: 1.5; fill: none; }
+  .tag rect { fill: var(--card, #fff); stroke: var(--c); stroke-width: 1.5; }
+  svg .tag text { font-size: 13px; }
+  svg text.end, svg text.dim { fill: var(--muted-foreground, #666); font-size: 11px; }
+  svg text.big { font-size: 14px; font-weight: 600; }
+  svg text.cap { font-size: 12px; fill: var(--muted-foreground, #666); }
+  .wire { stroke: var(--c); stroke-width: 5; stroke-linecap: round; fill: none; }
+  .copper { stroke: #c9a34a; stroke-width: 3; stroke-linecap: round; fill: none; }
+  .box { fill: var(--secondary, #eee); stroke: var(--border, #999); stroke-width: 1.2; }
+  .step { margin-top: 14px; min-height: 292px; }
+  .meta { font-size: 12px; color: var(--muted-foreground, #666); text-transform: uppercase; letter-spacing: 0.04em; }
+  .step h2 { font-size: 21px; line-height: 1.25; margin: 2px 0 8px; font-weight: 600; }
+  .step p { margin: 0 0 8px; max-width: 64ch; }
+  .step ul { margin: 0 0 8px; padding-left: 20px; max-width: 64ch; }
+  .step li { margin-bottom: 4px; }
+  .step b.h { font-family: var(--font-mono, ui-monospace, monospace); }
+  .where { color: var(--muted-foreground, #666); }
+  .warn { border-left: 3px solid var(--warning, #d08a1c); padding: 2px 0 2px 10px; margin: 0 0 8px; max-width: 64ch; }
+  .nav { display: flex; gap: 10px; margin-top: 6px; }
+  .nav button { font: inherit; font-size: 16px; padding: 12px 18px; border-radius: var(--radius, 8px); border: 1px solid var(--border, #ccc); background: transparent; color: var(--foreground, #222); cursor: pointer; }
+  .nav button.next { flex: 1; background: var(--primary, #222); color: var(--primary-foreground, #fff); border-color: var(--primary, #222); font-weight: 600; }
+  .nav button:disabled { opacity: 0.4; cursor: default; }
+  .nav button:focus-visible, .ticks button:focus-visible, .wands button:focus-visible { outline: 2px solid var(--ring, #4c8fd6); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Soldering a wand</h1>
+    <button id="mode" class="modebtn"></button>
+    <div class="wands" role="group" aria-label="Which wand">
+      <button data-w="1">Wand 1</button><button data-w="2">Wand 2</button><button data-w="3">Wand 3</button>
+    </div>
+  </div>
+  <div id="all" hidden></div>
+  <div id="one">
+  <div class="ticks" id="ticks"></div>
+  <div class="stage"><svg id="stage" viewBox="0 40 760 400" role="img"></svg></div>
+  <div class="step" id="step" aria-live="polite"></div>
+  <div class="nav">
+    <button id="back">Back</button>
+    <button id="next" class="next">Done, next</button>
+  </div>
+  </div>
+</div>
+<script>
+const START = 0;
+const TOP = ["GND","23","22","TX","RX","21","GND","19","18","5","NC","NC","4","0","2","15","SD1","SD0","CLK","NC"];
+const BOT = ["3V3","EN","VP","VN","34","35","32","33","25","26","27","14","12","GND","13","SD2","SD3","CMD","5V","NC"];
+const X0 = 210.5, PITCH = 17.78, YT = 171, YB = 332;
+const hx = i => X0 + (i - 1) * PITCH;
+
+// One step per screen. A step with `hole` shows the board with that hole lit.
+const steps = [
+  { sec: "Prepare", title: "Build one wand first", view: "overview", body: `
+    <ul>
+      <li>Solder and test wand 1 completely before you start on 2 and 3. Two things have never been tried: feeding the panel from the board's 5V hole, and the star's light behind the panel on one data wire. If one of them needs a change, you make it once.</li>
+      <li>Take the cell out of its holder. It stays out until the test.</li>
+      <li>The button comes last. Its wires are soldered to the button first, the button is mounted in the handle, and only then do the two wires go onto the board.</li>
+      <li>No header pins anywhere. Wires go straight into the holes.</li>
+    </ul>` },
+  { sec: "Prepare", title: "Cut the plug cable in two", view: "cable", body: `
+    <p>The cable has two different plugs. Try them on the panel: one fits the lead at the panel's input end, the other the lead at its output end. The input end is the one marked DIN.</p>
+    <p>Cut so that the input plug keeps <b>20 cm</b> of wire. The output plug keeps the rest, about 7 cm on the cables bought for this build, which measure about 27 cm. Mark the 20 cm piece.</p>
+    <p class="where">The panel also has a loose red and black pair. It stays unconnected: tape its ends.</p>` },
+  { sec: "Prepare", title: "Cut and tin the thin wires", view: "wires", body: `
+    <ul>
+      <li>4 wires of 7 cm for the motion sensor.</li>
+      <li>2 wires of 22 cm for the button.</li>
+    </ul>
+    <p>Strip 3 mm at both ends of every wire, and at the cut end of both plug pieces. Twist the strands and tin them.</p>
+    <p class="where">Both lengths come from the model, not from a built wand. A little longer does no harm.</p>` },
+  { sec: "Prepare", title: "How the board lies and where the solder goes", view: "section", body: `
+    <p>Lay the board chip side up, USB socket at the bottom right. All the next pictures show it like that.</p>
+    <ul>
+      <li>Every wire comes in from the battery side and is soldered on the chip side.</li>
+      <li>Bend each wire first so it runs along the battery side toward the aerial end, in the strip beside the cell holder.</li>
+      <li>After soldering, cut the end off at about 1 mm. Under the board there is only 4 mm of room.</li>
+    </ul>` },
+
+  { sec: "Prepare", title: "How to make one joint", view: "section", noPicAll: true, body: `
+    <p>For lead-free solder with a rosin core, such as tin/copper 99/1 of 0.7 mm. Iron at about 350 °C. No extra flux.</p>
+    <ul>
+      <li>Wipe the tip and melt a little solder onto it, so it is silver.</li>
+      <li>Hold the tip against the ring round the hole and the wire at the same time. Count to two.</li>
+      <li>Feed solder into the spot where ring and wire meet, not onto the tip. Two or three millimetres of solder is enough.</li>
+      <li>Take the solder away, then the iron a second later. Keep the wire still until the joint turns matt.</li>
+    </ul>
+    <p class="where">If the solder has not flowed after five seconds, stop, let it cool, wipe the tip and start again.</p>` },
+  { sec: "Board", title: "Sensor wire 1 into 3V3", view: "board", hole: { row: "bottom", i: 1, g: "sensor", tag: "3V3 · sensor wire" }, body: `
+    <p>Take a 7 cm wire. Push it through the hole marked <b class="h">3V3</b> from the battery side and solder it on the chip side.</p>
+    <p class="where">Where: the corner hole at the aerial end, in the row on the USB side. Its neighbour is EN.</p>
+    <p class="warn">Go by the name printed next to the hole. The picture only shows where to look.</p>` },
+  { sec: "Board", title: "Sensor wire 2 into GND", view: "board", hole: { row: "top", i: 7, g: "sensor", tag: "GND · sensor wire", ga: "left" }, body: `
+    <p>The second 7 cm wire goes into the <b class="h">GND</b> hole next to <b class="h">21</b>.</p>
+    <p class="where">Where: the row on the switch side, seventh hole from the aerial end, between 21 and 19.</p>` },
+  { sec: "Board", title: "Sensor wire 3 into 21", view: "board", hole: { row: "top", i: 6, g: "sensor", tag: "21 · sensor wire", ga: "right", gl: 1 }, body: `
+    <p>The third 7 cm wire goes into <b class="h">21</b>, right next to the one you just did.</p>
+    <p class="where">Where: the row on the switch side, sixth hole from the aerial end, between RX and GND.</p>` },
+  { sec: "Board", title: "Sensor wire 4 into 22", view: "board", hole: { row: "top", i: 3, g: "sensor", tag: "22 · sensor wire", ga: "right" }, body: `
+    <p>The fourth 7 cm wire goes into <b class="h">22</b>.</p>
+    <p class="where">Where: the row on the switch side, third hole from the aerial end, between 23 and TX.</p>` },
+  { sec: "Board", title: "Find which wire is which on the plug piece", view: "which", body: `
+    <p>Plug the 20 cm piece onto the panel's input lead. Follow each of its three wires through the plug to the pad on the panel and read the name printed there: 5V, DIN or GND.</p>
+    <p>Mark the 5V wire and the GND wire. Then unplug the panel again.</p>
+    <p class="where">On most panels red is 5V, green is data and white is GND. The extension cable does not have to follow that, so check it.</p>` },
+  { sec: "Board", title: "Panel data wire into 27", view: "board", hole: { row: "bottom", i: 11, g: "panel", tag: "27 · panel data", ga: "right" }, body: `
+    <p>The wire that ends on the panel's DIN pad goes into <b class="h">27</b>. No resistor.</p>
+    <p class="where">Where: the row on the USB side, eleventh hole from the aerial end, between 26 and 14.</p>` },
+  { sec: "Board", title: "Panel GND wire into GND", view: "board", hole: { row: "bottom", i: 14, g: "panel", tag: "GND · panel GND", gl: 1 }, body: `
+    <p>The panel's GND wire goes into the <b class="h">GND</b> between <b class="h">12</b> and <b class="h">13</b>.</p>
+    <p class="where">Where: the row on the USB side, fourteenth hole from the aerial end.</p>` },
+  { sec: "Board", title: "Panel 5V wire into 5V", view: "board", hole: { row: "bottom", i: 19, g: "panel", tag: "5V · panel 5V", ga: "left" }, body: `
+    <p>The panel's 5V wire goes into <b class="h">5V</b>.</p>
+    <p class="where">Where: the row on the USB side, second hole from the bottom end, between CMD and NC.</p>
+    <p class="warn">A slip here is the costly one: 5V on a neighbouring hole can kill the board. Check the name twice.</p>` },
+  { sec: "Board", title: "Check the seven joints", view: "board", noPicAll: true, body: `
+    <ul>
+      <li>Each joint is a small cone that hugs the wire, not a ball. With lead-free solder it looks satin, not mirror-bright.</li>
+      <li>No solder between neighbours. Look hardest at 3V3 and EN, at 5V and CMD, and at 27 with 26 and 14.</li>
+      <li>No loose strand sticking out on the battery side.</li>
+      <li>With a multimeter on beep: 5V to GND, and 3V3 to GND. A short blip is fine. A steady beep is a short.</li>
+    </ul>
+    <p class="where">GND to GND beeps. That is normal: the three are one.</p>` },
+
+  { sec: "Sensor and star", title: "The four wires onto the sensor", view: "sensor", body: `
+    <p>Push the four wires through the sensor's holes from the side with the chip. Solder on the back and cut the ends flush: the groove under them in the sled is 0.8 mm deep.</p>
+    <ul>
+      <li>from <b class="h">3V3</b> to <b class="h">VCC</b></li>
+      <li>from <b class="h">GND</b> to <b class="h">GND</b></li>
+      <li>from <b class="h">22</b> to <b class="h">SCL</b></li>
+      <li>from <b class="h">21</b> to <b class="h">SDA</b></li>
+    </ul>
+    <p class="where">XDA, XCL, AD0 and INT stay empty. No header pins.</p>` },
+  { sec: "Sensor and star", title: "The short piece onto the star's light", view: "jewel", body: `
+    <p>Plug the short piece onto the panel's output lead and find its three wires as before. The pads on that end of the panel read 5V, DO and GND.</p>
+    <ul>
+      <li>the 5V wire to <b class="h">PWR</b></li>
+      <li>the GND wire to <b class="h">GND</b></li>
+      <li>the DO wire to <b class="h">IN</b></li>
+    </ul>
+    <p>Solder on the back, the side without LEDs. Keep the joints low and lead the wires to the middle: the disc rests on its outer 3 mm and the wires leave through the hole in the middle of its carrier.</p>
+    <p class="where">OUT stays empty.</p>` },
+
+  { sec: "Test", title: "Plug in and switch on", view: "board", probes: true, body: `
+    <ul>
+      <li>Plug the 20 cm piece onto the panel's input lead and the star's piece onto its output lead.</li>
+      <li>Switch off. Put the cell in with its + end at the + mark in the holder. Switch on.</li>
+      <li>Wand 1 only: measure between the 5V joint and the GND joint next to it. Expect about 4.6 to 4.7 V. That figure is read from the schematic and was never measured, so note what you get.</li>
+    </ul>
+    <p class="warn">If anything gets warm or smells, switch off and take the cell out.</p>` },
+  { sec: "Test", title: "Run the test program", view: "test", body: `
+    <p>Plug the board into the Mac and tell Claude. It loads the test program and reads its log. The LEDs then show four patterns of 6 seconds each, over and over.</p>
+    <p>The log has to say "Motion sensor found".</p>
+    <p class="where">Wrong colours or a scrambled pattern are likely on the first try. Say what you see for each of the four; it is one setting in the firmware. Once all four are right, wands 2 and 3 can be soldered up to this step.</p>` },
+  { sec: "Button", title: "Two wires onto the button", view: "button", body: `
+    <p>Switch off and take the cell out. Unscrew the nut from the button and keep it.</p>
+    <p>Solder one 22 cm wire to each of the button's two pins, here on the bench. It does not matter which wire goes on which pin.</p>
+    <p class="where">The other ends stay free for now.</p>` },
+  { sec: "Button", title: "Mount the button in the handle", view: "handle", body: `
+    <ul>
+      <li>Push the two free ends through the button's hole from outside, down the handle and out at the bottom. Push the button into its hole.</li>
+      <li>Hold the handle bottom up. Drop the nut over both wires: it slides down to the button.</li>
+      <li>Put a finger through the neck and hold the nut against the thread. Turn the button clockwise from outside until it is tight.</li>
+    </ul>
+    <p class="where">The wires turn along with the button, which is why their ends are still free.</p>` },
+  { sec: "Button", title: "Button wire 1 into 33", view: "board", hole: { row: "bottom", i: 8, g: "button", tag: "33 · button wire" }, body: `
+    <p>The board is still off the sled, with the handle lying next to it. One button wire goes into <b class="h">33</b>, from the battery side like the others.</p>
+    <p class="where">Where: the row on the USB side, eighth hole from the aerial end, between 32 and 25.</p>` },
+  { sec: "Button", title: "Button wire 2 into the corner GND", view: "board", hole: { row: "top", i: 1, g: "button", tag: "GND · button wire" }, body: `
+    <p>The other button wire goes into the corner <b class="h">GND</b>, next to <b class="h">23</b>.</p>
+    <p class="where">Where: the corner hole at the aerial end, in the row on the switch side.</p>
+    <p>Then plug the board into the Mac once more and tell Claude. Press the button: the log has to say "button DOWN".</p>` },
+  { sec: "Button", title: "Into the handle", view: "overview", noPicAll: true, body: `
+    <ul>
+      <li>Lay the board on the sled, chip side down, aerial end toward the sensor, under the two lips. Fix the sensor in its place.</li>
+      <li>Feed the 20 cm plug piece up through the handle and out of the neck.</li>
+      <li>Cell in, switch off. Slide the sled in from the bottom and tuck the spare button wire in ahead of it. Screw the cap on.</li>
+    </ul>
+    <p class="where">This order comes from the model and has not been tried on a real wand.</p>` },
+];
+
+// ---------- pictures ----------
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function tag(cx, top, text, g, align, level = 0) {
+  const w = 18 + text.length * 7.4;
+  let x = align === "left" ? cx - 10 : align === "right" ? cx - w + 10 : cx - w / 2;
+  x = Math.max(4, Math.min(756 - w, x));
+  const y = top ? 52 - level * 30 : 408 + level * 30;
+  const lead = top ? `M${cx} ${y + 26} V112` : `M${cx} 392 V${y}`;
+  return `<g class="${g}"><path class="lead" d="${lead}"/><g class="tag"><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="26" rx="4"/><text x="${(x + 9).toFixed(1)}" y="${y + 18}">${esc(text)}</text></g></g>`;
+}
+function board(st, idx) {
+  const done = steps.slice(0, idx).filter(s => s.hole).map(s => s.hole);
+  const curs = st.holes || (st.hole ? [st.hole] : []);
+  let s = `
+    <rect class="pcb" x="60" y="150" width="637" height="203" rx="6"/>
+    <rect class="part" x="158" y="181" width="56" height="130"/>
+    <rect class="shield" x="214" y="181" width="161" height="130"/>
+    <text x="294" y="250" text-anchor="middle" font-size="12" style="fill:#3a3f47">ESP32</text>
+    <text class="lbl" x="186" y="250" text-anchor="middle">aerial</text>
+    <rect class="shield" x="100" y="168" width="18" height="16"/><text class="lbl" x="124" y="180">BOOT</text>
+    <rect class="shield" x="124" y="322" width="18" height="16"/><text class="lbl" x="100" y="334">EN</text>
+    <rect class="part" x="592" y="144" width="70" height="22"/><text class="lbl" x="627" y="196" text-anchor="middle">on/off switch</text>
+    <rect class="shield" x="588" y="318" width="54" height="42"/><text class="lbl" x="615" y="308" text-anchor="middle">USB</text>
+    <rect class="part" x="455" y="215" width="34" height="34"/><rect class="part" x="520" y="230" width="38" height="38"/><rect class="part" x="455" y="270" width="26" height="26"/>
+    <text class="end" transform="translate(44 252) rotate(-90)" text-anchor="middle">aerial end, toward the shaft</text>
+    <text class="end" transform="translate(722 252) rotate(90)" text-anchor="middle">bottom end of the handle</text>`;
+  for (const [row, y, names] of [["top", YT, TOP], ["bottom", YB, BOT]])
+    for (let i = 1; i <= 20; i++) {
+      const d = done.find(h => h.row === row && h.i === i);
+      const c = curs.find(h => h.row === row && h.i === i) || null;
+      const g = (c || d || {}).g;
+      const cx = hx(i).toFixed(1);
+      s += `<circle cx="${cx}" cy="${y}" r="${g ? 5.5 : 4.5}" class="${g ? `used ${g}` : "hole"}"/>`;
+      if (c && !st.holes) s += `<circle cx="${cx}" cy="${y}" r="11" class="ring ${g}"/>`;
+      const cls = `hl${c ? ` cur ${g}` : d ? ` was ${g}` : ""}`;
+      s += row === "top"
+        ? `<text class="${cls}" transform="translate(${(+cx + 3).toFixed(1)} 143) rotate(-90)">${names[i - 1]}</text>`
+        : `<text class="${cls}" transform="translate(${(+cx + 3).toFixed(1)} 360) rotate(-90)" text-anchor="end">${names[i - 1]}</text>`;
+    }
+  for (const h of curs) s += tag(hx(h.i), h.row === "top", h.tag, h.g, st.holes ? h.ga : undefined, st.holes ? h.gl : 0);
+  if (st.probes) s += tag(hx(14), false, "black probe · GND", "probe", "right") + tag(hx(19), false, "red probe · 5V", "probe", "left");
+  return s;
+}
+function section() {
+  return `<svg x="110" y="62" width="540" height="318" viewBox="0 0 340 200">
+    <rect x="30" y="82" width="280" height="10" fill="#1c1f24" stroke="var(--border, #888)"/>
+    <rect x="88" y="92" width="164" height="70" fill="#3a3f47"/>
+    <circle cx="170" cy="130" r="30" fill="var(--chart-4, #4c8fd6)"/>
+    <text x="170" y="134" text-anchor="middle" style="fill:#fff;font-size:11px">cell holder</text>
+    <rect x="55" y="82" width="8" height="10" fill="#c9a34a"/>
+    <path d="M59 178 V100" stroke="var(--chart-2, #2f9e8f)" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M59 100 V66" stroke="#c9a34a" stroke-width="2.5" fill="none"/>
+    <path d="M49 82 L69 82 L60.5 68 L57.5 68 Z" fill="#c8ccd2" stroke="#8a8f97" stroke-width="0.8"/>
+    <text x="78" y="62" style="font-size:11px">solder here, on the chip side</text>
+    <path d="M76 60 L66 72" stroke="var(--foreground, #222)" stroke-width="1" fill="none"/>
+    <text class="dim" x="322" y="78" text-anchor="end" style="font-size:10px">chip side</text>
+    <text class="dim" x="322" y="108" text-anchor="end" style="font-size:10px">battery side</text>
+    <text x="8" y="196" style="font-size:11px">the wire comes in from the battery side</text>
+  </svg>`;
+}
+function plug(x, y, label) {
+  return `<rect class="box" x="${x}" y="${y - 24}" width="62" height="48" rx="5"/><text x="${x + 31}" y="${y + 4}" text-anchor="middle" style="font-size:11px">${label}</text>`;
+}
+function cable() {
+  const y = 240, a = 132, b = 628, cut = a + (b - a) * 2 / 3;
+  let s = plug(70, y, "plug") + plug(628, y, "plug");
+  for (const dy of [-9, 0, 9]) s += `<path class="wire panel" style="stroke-width:4" d="M${a} ${y + dy} H${b}"/>`;
+  s += `<path d="M${cut} ${y - 34} V${y + 34}" stroke="var(--foreground, #222)" stroke-width="2" stroke-dasharray="5 4"/>
+    <text class="big" x="${cut}" y="${y - 44}" text-anchor="middle">cut here</text>
+    <path d="M${a} ${y + 46} H${cut - 4}" stroke="var(--muted-foreground, #666)" stroke-width="1"/><path d="M${cut + 4} ${y + 46} H${b}" stroke="var(--muted-foreground, #666)" stroke-width="1"/>
+    <text class="big" x="${(a + cut) / 2}" y="${y + 68}" text-anchor="middle">20 cm</text>
+    <text class="big" x="${(cut + b) / 2}" y="${y + 68}" text-anchor="middle">the rest</text>
+    <text class="cap" x="70" y="${y - 78}">fits the panel's input lead</text>
+    <text class="cap" x="70" y="${y - 60}">this piece goes on the board</text>
+    <text class="cap" x="690" y="${y - 78}" text-anchor="end">fits the panel's output lead</text>
+    <text class="cap" x="690" y="${y - 60}" text-anchor="end">this piece goes on the star's light</text>`;
+  return s;
+}
+function wires() {
+  let s = "", y = 100;
+  const one = (len, g) => { const x1 = 60 + len * 25; s += `<path class="wire ${g}" d="M72 ${y} H${x1 - 12}"/><path class="copper" d="M60 ${y} H72"/><path class="copper" d="M${x1 - 12} ${y} H${x1}"/>`; y += 26; };
+  for (let k = 0; k < 4; k++) one(7, "sensor");
+  s += `<text class="big" x="262" y="130">4 × 7 cm</text><text class="cap" x="262" y="150">motion sensor</text>`;
+  y += 34;
+  const yb = y;
+  for (let k = 0; k < 2; k++) one(22, "button");
+  s += `<text class="big" x="624" y="${yb + 6}">2 × 22 cm</text><text class="cap" x="624" y="${yb + 26}">button</text>`;
+  y += 40;
+  s += `<path d="M60 ${y} H150" stroke="var(--muted-foreground, #666)" stroke-width="1"/><path d="M60 ${y - 5} V${y + 5} M150 ${y - 5} V${y + 5}" stroke="var(--muted-foreground, #666)" stroke-width="1"/>
+    <text class="cap" x="160" y="${y + 4}">bare, 3 mm at each end (drawn larger)</text>`;
+  return s;
+}
+function overview() {
+  return `
+    <rect class="box" x="270" y="205" width="220" height="80" rx="6"/><text class="big" x="380" y="250" text-anchor="middle">board</text>
+    <rect class="box" x="60" y="80" width="130" height="62" rx="6"/><text class="big" x="125" y="116" text-anchor="middle">motion sensor</text>
+    <path class="wire sensor" style="stroke-width:3" d="M190 104 C250 104 290 150 300 205 M190 112 C245 112 300 160 312 205 M190 120 C240 120 310 170 324 205 M190 128 C235 128 320 180 336 205"/>
+    <text class="cap sensor" x="262" y="112" style="fill:var(--c)">4 wires, 7 cm</text>
+    <path class="wire button" style="stroke-width:3" d="M300 285 C290 350 180 372 84 372 M318 285 C310 372 190 392 84 392"/>
+    <path class="copper" d="M70 372 H84 M70 392 H84"/>
+    <text class="cap button" x="60" y="418" style="fill:var(--c)">2 button wires, 22 cm, onto the board last</text>
+    <path class="wire panel" style="stroke-width:3" d="M490 237 H548 M490 245 H548 M490 253 H548"/>
+    <text class="cap panel" x="496" y="226" style="fill:var(--c)">20 cm</text>
+    <rect class="box" x="548" y="228" width="16" height="34" rx="2"/><rect class="box" x="564" y="228" width="16" height="34" rx="2"/>
+    <rect class="pcb" x="580" y="215" width="150" height="60" rx="4"/><text x="655" y="250" text-anchor="middle" style="fill:#c9ced6;font-size:14px;font-weight:600">LED panel</text>
+    <rect class="box" x="672" y="183" width="34" height="16" rx="2"/><rect class="box" x="672" y="199" width="34" height="16" rx="2"/>
+    <path class="wire panel" style="stroke-width:3" d="M681 183 V132 M689 183 V132 M697 183 V132"/>
+    <text class="cap panel" x="706" y="162" style="fill:var(--c)">short</text>
+    <circle class="box" cx="689" cy="100" r="32"/><text x="689" y="96" text-anchor="middle" style="font-size:11px">star's</text><text x="689" y="110" text-anchor="middle" style="font-size:11px">light</text>
+    <text class="cap" x="548" y="300">the plugs come apart here</text>`;
+}
+function which() {
+  let s = `<rect class="pcb" x="40" y="150" width="150" height="180" rx="4"/>`;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) s += `<rect x="${58 + c * 40}" y="${166 + r * 40}" width="22" height="22" rx="3" fill="#e9ecf0"/>`;
+  s += `<text class="cap" x="40" y="138">the panel's input end</text>`;
+  const names = [["5V", "to hole 5V", 200], ["DIN", "to hole 27", 240], ["GND", "to hole GND", 280]];
+  for (const [pad, to, y] of names) {
+    s += `<rect x="150" y="${y - 9}" width="34" height="18" rx="2" fill="#c9a34a"/><text x="167" y="${y + 4}" text-anchor="middle" style="fill:#1c1f24;font-size:10px;font-weight:700">${pad}</text>
+      <path class="wire panel" style="stroke-width:4" d="M184 ${y} H596"/><path class="copper" d="M596 ${y} H610"/>
+      <text class="big panel" x="622" y="${y + 5}" style="fill:var(--c)">${to}</text>`;
+  }
+  s += `<rect class="box" x="318" y="178" width="34" height="124" rx="4"/><rect class="box" x="352" y="178" width="34" height="124" rx="4"/>
+    <text class="cap" x="352" y="166" text-anchor="middle">the two plugs, joined</text>
+    <text class="cap" x="250" y="330" text-anchor="middle">panel's own lead</text><text class="cap" x="490" y="330" text-anchor="middle">your 20 cm piece</text>
+    <text class="cap" x="380" y="392" text-anchor="middle">The order of the pads on your panel can differ. Read the names.</text>`;
+  return s;
+}
+function sensor() {
+  const x = 220, y = 95, names = ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"];
+  const px = k => 237.8 + k * 40.64;
+  let s = `<rect x="${x}" y="${y}" width="320" height="240" rx="6" fill="#254a8a" stroke="var(--border, #888)"/>
+    <circle cx="250" cy="125" r="22" fill="var(--background, #fff)" stroke="#c9a34a" stroke-width="3"/><circle cx="510" cy="125" r="22" fill="var(--background, #fff)" stroke="#c9a34a" stroke-width="3"/>
+    <rect x="348" y="170" width="64" height="64" rx="3" fill="#1c1f24"/>
+    <text class="cap" x="380" y="76" text-anchor="middle">The sensor seen from the chip side. The wires go in from this side.</text>`;
+  names.forEach((n, k) => {
+    const on = k < 4;
+    s += `<circle cx="${px(k).toFixed(1)}" cy="310" r="${on ? 8 : 6.5}" class="${on ? "used sensor" : "hole"}"/>
+      <text x="${px(k).toFixed(1)}" y="286" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:${on ? 700 : 400};opacity:${on ? 1 : 0.6}">${n}</text>`;
+  });
+  const t = (k, yy, text, right) => {
+    const w = 18 + text.length * 7.4, cx = px(k), tx = right ? cx - w + 10 : cx - 10;
+    return `<g class="sensor"><path class="lead" d="M${cx.toFixed(1)} 318 V${yy}"/><g class="tag"><rect x="${tx.toFixed(1)}" y="${yy}" width="${w.toFixed(1)}" height="24" rx="4"/><text x="${(tx + 9).toFixed(1)}" y="${yy + 17}">${text}</text></g></g>`;
+  };
+  s += t(0, 352, "from 3V3", true) + t(1, 386, "from GND next to 21", true) + t(2, 386, "from 22", false) + t(3, 352, "from 21", false);
+  s += `<text class="cap" x="556" y="300">these four</text><text class="cap" x="556" y="316">stay empty</text>
+    <text class="cap" x="556" y="200">go by the names</text><text class="cap" x="556" y="216">printed on yours</text>`;
+  return s;
+}
+function jewel() {
+  const pads = [["PWR", 320], ["GND", 360], ["IN", 400], ["OUT", 440]];
+  let s = `<circle cx="380" cy="235" r="110" fill="#1c1f24" stroke="var(--border, #888)"/>
+    <text class="cap" x="380" y="422" text-anchor="middle">The star's light seen from the back. The pads are not drawn where yours are: read the names.</text>`;
+  for (const [n, x] of pads) {
+    const on = n !== "OUT";
+    s += `<circle cx="${x}" cy="235" r="${on ? 8 : 6.5}" class="${on ? "used panel" : "hole"}"/><text x="${x}" y="${n === "PWR" || n === "IN" ? 262 : 216}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:700;opacity:${on ? 1 : 0.6}">${n}</text>`;
+  }
+  const t = (x, up, text, right, g) => {
+    const w = 18 + text.length * 7.4, tx = right ? x - w + 10 : x - 10, yy = up ? 66 : 362;
+    return `<g class="${g}"><path class="lead" d="M${x} ${up ? 227 : 243} V${up ? 90 : 362}"/><g class="tag"><rect x="${tx}" y="${yy}" width="${w}" height="24" rx="4"/><text x="${tx + 9}" y="${yy + 17}">${text}</text></g></g>`;
+  };
+  s += t(320, true, "the 5V wire", true, "panel") + t(400, true, "the DO wire", false, "panel") + t(360, false, "the GND wire", true, "panel");
+  s += `<text class="cap" x="452" y="340">OUT stays empty</text>`;
+  return s;
+}
+function starPath(cx, cy, r) {
+  let d = "";
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; d += `${k ? "L" : "M"}${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`; }
+  return d + "Z";
+}
+function test() {
+  const rows = [
+    ["Ends", "Ring at the handle end red, ring at the tip blue, one green line from end to end."],
+    ["Star", "The star red, then green, then blue, then white. The panel is dark."],
+    ["Count", "One white dot walks round the ring at the handle end."],
+    ["Load", "Everything white, dimmed by the firmware's power limit."],
+  ];
+  let s = `<text class="cap" x="190" y="62">handle end</text><text class="cap" x="560" y="62" text-anchor="end">tip</text>`;
+  rows.forEach(([name, cap], k) => {
+    const y = 74 + k * 90, x0 = 190, x1 = 560, off = "#1c1f24";
+    s += `<text class="big" x="40" y="${y + 18}">${k + 1}. ${name}</text>
+      <rect x="${x0}" y="${y}" width="${x1 - x0}" height="28" rx="3" fill="${k === 3 ? "#f4f5f7" : off}" stroke="var(--border, #888)"/>`;
+    if (k === 0) s += `<rect x="${x0}" y="${y}" width="14" height="28" fill="#e5484d"/><rect x="${x1 - 14}" y="${y}" width="14" height="28" fill="#3b82f6"/><rect x="${x0 + 14}" y="${y + 12}" width="${x1 - x0 - 28}" height="4" fill="#30a46c"/>`;
+    if (k === 2) s += `<rect x="${x0}" y="${y}" width="14" height="28" fill="#3a3f47"/><rect x="${x0 + 2}" y="${y + 9}" width="10" height="8" fill="#fff"/><path d="M${x0 + 26} ${y + 6} v14 m-4 -5 l4 5 l4 -5" stroke="#c9ced6" stroke-width="1.5" fill="none"/>`;
+    const cols = k === 1 ? ["#e5484d", "#30a46c", "#3b82f6", "#f4f5f7"] : [k === 3 ? "#f4f5f7" : off];
+    cols.forEach((c, j) => { s += `<path d="${starPath(596 + j * 40, y + 14, 16)}" fill="${c}" stroke="var(--border, #888)"/>`; });
+    s += `<text class="cap" x="${x0}" y="${y + 48}">${cap}</text>`;
+  });
+  return s;
+}
+function button() {
+  let s = `<rect class="shield" x="240" y="195" width="22" height="90" rx="6"/>
+    <rect x="262" y="210" width="120" height="60" fill="#8a8f97" stroke="var(--border, #888)"/>`;
+  for (let x = 270; x < 380; x += 8) s += `<path d="M${x} 210 V270" stroke="#5b6068" stroke-width="1.5"/>`;
+  for (const y of [226, 254]) s += `<path d="M382 ${y} H412" stroke="#c9a34a" stroke-width="5"/><path class="wire button" style="stroke-width:4" d="M412 ${y} H690"/><path class="copper" d="M690 ${y} H704"/>`;
+  s += `<text class="cap" x="240" y="180">the button from the side, nut taken off</text>
+    <text class="big" x="397" y="304" text-anchor="middle">pins</text>
+    <text class="big button" x="560" y="212" text-anchor="middle" style="fill:var(--c)">2 × 22 cm</text>
+    <text class="cap" x="704" y="290" text-anchor="end">these ends stay free for now</text>`;
+  return s;
+}
+function handle() {
+  const wall = `stroke="var(--foreground, #222)" stroke-width="6" fill="none" stroke-linejoin="round"`;
+  return `
+    <path d="M90 205 H150 V170 H220 M270 170 H640" ${wall}/>
+    <path d="M90 275 H150 V310 H640" ${wall}/>
+    <rect class="shield" x="210" y="150" width="70" height="17" rx="5"/>
+    <rect x="224" y="167" width="42" height="66" fill="#8a8f97" stroke="var(--border, #888)"/>
+    <rect x="206" y="174" width="78" height="9" fill="none" stroke="#c9a34a" stroke-width="2" stroke-dasharray="4 3"/>
+    <path class="wire button" style="stroke-width:4" d="M236 233 C236 262 300 250 360 250 H716"/>
+    <path class="wire button" style="stroke-width:4" d="M254 233 C254 276 300 266 360 266 H716"/>
+    <path class="copper" d="M716 250 H730 M716 266 H730"/>
+    <rect x="672" y="232" width="11" height="52" fill="#c9a34a"/>
+    <path d="M664 222 H560 m10 -6 l-10 6 l10 6" stroke="#c9a34a" stroke-width="2" fill="none"/>
+    <text class="cap" x="664" y="212" text-anchor="end">the nut slides along the wires to the button</text>
+    <path d="M24 240 L196 200 m-12 -3 l12 3 l-9 9" stroke="var(--foreground, #222)" stroke-width="2" fill="none"/>
+    <text class="cap" x="24" y="150">a finger through</text><text class="cap" x="24" y="166">the neck holds the nut</text>
+    <text class="big" x="245" y="136" text-anchor="middle">turn the button clockwise</text>
+    <text class="cap" x="120" y="196" text-anchor="middle">neck</text>
+    <text class="cap" x="640" y="336" text-anchor="end">bottom of the handle, open</text>
+    <text class="cap" x="380" y="392" text-anchor="middle">The handle cut open and lying down. Not to scale.</text>`;
+}
+const views = { board, section, cable, wires, overview, which, sensor, jewel, test, button, handle };
+
+// ---------- state: where you are, per wand ----------
+let mode = "all", wand = 1, state = { 1: { i: START, done: [] }, 2: { i: 0, done: [] }, 3: { i: 0, done: [] } };
+const KEY = "wand-soldering-guide-3";
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved && saved.state) { state = saved.state; wand = saved.wand || 1; mode = saved.mode || "all"; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ wand, state, mode })); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+// The same steps on one page. Wires that go into the board one after the other share a picture.
+const CROP = { cable: "0 130 760 200", wires: "0 80 760 280", section: "0 60 760 330", overview: "0 60 760 370", which: "0 120 760 290", sensor: "0 55 760 370", jewel: "0 50 760 385", test: "0 45 760 365", button: "0 150 760 180", handle: "0 112 760 296" };
+const GROUP_TITLE = { sensor: "The four sensor wires onto the board", panel: "The plug piece onto the board", button: "The two button wires onto the board" };
+function renderAll() {
+  let html = "", i = 0;
+  while (i < steps.length) {
+    const st = steps[i];
+    let j = i;
+    if (st.hole) while (j + 1 < steps.length && steps[j + 1].hole && steps[j + 1].hole.g === st.hole.g) j++;
+    const many = j > i;
+    const pic = st.noPicAll ? "" : many ? board({ holes: steps.slice(i, j + 1).map(s => s.hole) }, i) : views[st.view](st, i);
+    const vb = many ? "0 10 760 460" : CROP[st.view] || "0 40 760 400";
+    const meta = many ? `${st.sec} · steps ${i + 1} ${j === i + 1 ? "and" : "to"} ${j + 1} of ${steps.length}` : `${st.sec} · step ${i + 1} of ${steps.length}`;
+    const title = many ? GROUP_TITLE[st.hole.g] : st.title;
+    const body = steps.slice(i, j + 1).map(s => s.body).join("");
+    html += `<section class="rowx">${pic ? `<div class="stage"><svg viewBox="${vb}" role="img" aria-label="${title}">${pic}</svg></div>` : ""}<div class="step"><div class="meta">${meta}</div><h2>${title}</h2>${body}</div></section>`;
+    i = j + 1;
+  }
+  $("all").innerHTML = html;
+}
+function render() {
+  const all = mode === "all";
+  $("all").hidden = !all; $("one").hidden = all; document.querySelector(".wands").hidden = all;
+  $("mode").textContent = all ? "One step at a time" : "All steps on one page";
+  if (all) { $("stage").innerHTML = ""; renderAll(); save(); return; }
+  $("all").innerHTML = "";
+  const cur = state[wand], i = cur.i, st = steps[i];
+  $("stage").innerHTML = views[st.view](st, i);
+  $("stage").setAttribute("aria-label", st.title);
+  $("step").innerHTML = `<div class="meta">${st.sec} · step ${i + 1} of ${steps.length}</div><h2>${st.title}</h2>${st.body}`;
+  $("back").disabled = i === 0;
+  $("next").textContent = i === steps.length - 1 ? "Done" : "Done, next";
+  $("ticks").innerHTML = steps.map((s, k) =>
+    `<button data-k="${k}" title="${k + 1}. ${s.title}" aria-label="Step ${k + 1}: ${s.title}" class="${k === i ? "now" : cur.done.includes(k) ? "done" : ""}${k && steps[k - 1].sec !== s.sec ? " gap" : ""}"><i></i></button>`).join("");
+  document.querySelectorAll(".wands button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.w === wand)));
+  save();
+}
+function go(d) {
+  const cur = state[wand];
+  if (d > 0 && !cur.done.includes(cur.i)) cur.done.push(cur.i);
+  cur.i = Math.max(0, Math.min(steps.length - 1, cur.i + d));
+  render();
+}
+$("mode").onclick = () => { mode = mode === "all" ? "one" : "all"; render(); };
+$("next").onclick = () => go(1);
+$("back").onclick = () => go(-1);
+$("ticks").onclick = e => { const b = e.target.closest("button"); if (b) { state[wand].i = +b.dataset.k; render(); } };
+document.querySelector(".wands").onclick = e => { const b = e.target.closest("button"); if (b) { wand = +b.dataset.w; render(); } };
+document.addEventListener("keydown", e => { if (mode === "all") return; if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
+render();
+</script>
+</body>
+</html>

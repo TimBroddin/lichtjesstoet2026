@@ -39,9 +39,12 @@ const projects = {
       // base, and the bottom of the lower shaft half.
       {
         name: "Print first: fit tests",
-        parts: ["sled", "end_cap", "union_nut", "handle_bottom_test", "handle_button_test", "handle_neck", "foot_test"],
+        parts: ["end_cap", "union_nut", "handle_bottom_test", "handle_button_test", "handle_neck", "foot_test"],
       },
       { name: "Handle", parts: ["handle"] },
+      // On its own plate since 4 December: the sensor pocket changed after the
+      // first sled was printed, so only the sled is printed again.
+      { name: "Sled", parts: ["sled"] },
     ],
   },
   remote: {

@@ -116,8 +116,14 @@ const buttonZ = 104;
 const buttonHoleD = 16.2; // 16 mm pushbutton; its depth is not measured yet (15 mm assumed)
 const usbZ = boardZ0 + 0.3 + 12.5; // centre of the micro-USB socket
 const switchZ = boardZ0 + 0.3 + 10; // centre of the slide switch
-const sensorL = 21; // GY-521 module, 21 x 16 mm
-const padSize = sensorL + 1.6; // square, so the module fits either way round
+// GY-521 module: 20 x 15 mm (Tim, 4 December). It lies with its 20 mm side
+// across the sled and its pin row next to the main board, so its X arrow
+// points to the tip.
+const sensorW = 20; // across the sled
+const sensorL = 15; // along the sled
+const padFit = 0.3; // clearance on each side
+const padW = sensorW + 2 * padFit;
+const padL = sensorL + 2 * padFit;
 
 // LED matrix: 320 x 80 mm, rolled around its long axis, LEDs outward.
 const matrixLen = 320;
@@ -462,17 +468,21 @@ for (const z of [boardZ0 + 35, boardZ0 + 62]) {
 // Openings in the tray's sides for the socket (with room for the plug) and the switch.
 box("sled usb notch", [-sledHalf - 1, -8.5], [yFloor0 - 1, yWallTop + 1], [usbZr[0] - 0.5, usbZr[1] + 0.5], { operation: "cut", targets: ["sled"] });
 box("sled switch notch", [11, sledHalf + 1], [yFloorTop, yWallTop + 1], [switchZr[0] - 0.5, switchZr[1] + 0.5], { operation: "cut", targets: ["sled"] });
-// The sensor's place: a square with a low fence on three sides.
+// The sensor's place: a pocket the size of the module, with a low fence on
+// all four sides, so the module is located while its glue or tape sets. A
+// groove under the pin row takes the solder bumps, so the module lies flat.
 const padZ0 = boardTopZ + sledWall + 1.5;
 for (const sx of [-1, 1])
   box(
     `sled pad fence ${sx > 0 ? "+" : "-"}x`,
-    sx > 0 ? [padSize / 2, padSize / 2 + 1.2] : [-padSize / 2 - 1.2, -padSize / 2],
+    sx > 0 ? [padW / 2, padW / 2 + 1.2] : [-padW / 2 - 1.2, -padW / 2],
     [yFloorTop, yFloorTop + 1.5],
-    [padZ0, padZ0 + padSize],
+    [boardTopZ + sledWall, padZ0 + padL],
     { operation: "join", targets: ["sled"] },
   );
-box("sled pad fence top", [-padSize / 2 - 1.2, padSize / 2 + 1.2], [yFloorTop, yFloorTop + 1.5], [padZ0 + padSize, padZ0 + padSize + 1.2], { operation: "join", targets: ["sled"] });
+box("sled pad fence top", [-padW / 2 - 1.2, padW / 2 + 1.2], [yFloorTop, yFloorTop + 1.5], [padZ0 + padL, padZ0 + padL + 1.2], { operation: "join", targets: ["sled"] });
+box("sled pad fence pin side", [-padW / 2 - 1.2, padW / 2 + 1.2], [yFloorTop, yFloorTop + 1.5], [boardTopZ + sledWall, padZ0], { operation: "join", targets: ["sled"] });
+box("sled pad pin groove", [-padW / 2, padW / 2], [yFloorTop - 0.8, yFloorTop + 0.01], [padZ0, padZ0 + 3.4], { operation: "cut", targets: ["sled"] });
 // Foot: a disc under the rim, flat where the sled lies on the printer's bed,
 // with a hole to hook a finger in when pulling the sled out.
 add("solid.cylinder", {
@@ -553,7 +563,7 @@ add("solid.cylinder", {
   name: "ref_button body",
   body_name: "ref_button",
 });
-box("ref_sensor plate", [-8, 8], [yFloorTop, yFloorTop + 3], [padZ0 + 0.8, padZ0 + 0.8 + sensorL], { operation: "new", body_name: "ref_sensor" });
+box("ref_sensor plate", [-sensorW / 2, sensorW / 2], [yFloorTop, yFloorTop + 3], [padZ0 + padFit, padZ0 + padFit + sensorL], { operation: "new", body_name: "ref_sensor" });
 
 // Upper shaft half: nut at the bottom, the same screw again at the top.
 revolve("shell_upper", [

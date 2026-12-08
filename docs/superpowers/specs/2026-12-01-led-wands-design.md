@@ -447,8 +447,13 @@ As built (4 December), in `firmware/`:
 ## To verify on the first board
 
 - The "5V" pin on battery measures about 4.6–4.7 V and the panel lights from
-  it without flicker.
-- The panel's LED type, colour order and wiring pattern.
+  it without flicker. Half done on 8 December: on the first wand the panel
+  and the Jewel light from the 5V pin on a cell, and Tim reports that it
+  works. The voltage is not measured (no multimeter in the house).
+- The panel's LED type, colour order and wiring pattern. Done on
+  8 December: with the firmware's settings as they are, the test program's
+  patterns show the right colours on the panel (Tim: "colors match") and the
+  Jewel behind it works on the same data wire (Tim: "star works").
 - The board stays cool and the voltage holds with the panel at the 700 mA
   cap.
 - Run one cell down under supervision and note the cell voltage at which the
@@ -517,8 +522,18 @@ What follows from that for the electronics:
     a finger hole to pull it out.
   - **End cap:** screws onto the bottom with the same thread as the nut and
     clamps the sled's foot against the rim. Only the cap turns.
-  - **Sensor:** on the sled above the board, in a fenced square of 22.6 mm,
-    stuck down flat with its X arrow toward the tip.
+  - **Sensor:** on the sled above the board, in a fenced pocket the size
+    of the module (Tim measured 20 × 15 mm; the pocket is 20.6 × 15.6 mm),
+    glued or taped down flat. The 20 mm side lies across the sled with the
+    pin row next to the main board, which puts the sensor's X axis toward
+    the tip. Measured on the first wand's board on 8 December: held still
+    with the pin row at the bottom, the test program read +1.03 g on X and
+    about 0 on Y and Z; lying flat, chip side up, it read 0.97 g on Z. The
+    firmware's axis setting therefore stays as it is. A groove 0.8 mm deep under the
+    pin row takes the solder bumps. The first printed sled still has the
+    earlier loose square of 22.6 mm; the pocket is in the model since
+    4 December and that sled is not reprinted yet. Pictures:
+    `cad/fit-test/8-sensor-pocket.png` and `9-sensor-pocket-empty.png`.
   - **Button:** in a 16.2 mm hole in the front wall, 104 mm above the
     model's zero, above the board. Its nut is put on from inside, through
     the 24 mm hole in the neck. The button's depth is still an assumption
@@ -534,17 +549,25 @@ What follows from that for the electronics:
     measurement.
   - **Cell:** charged through the USB window. To swap it, unscrew the cap
     and pull the sled; the button's wires and the panel's lead need about
-    10 cm of slack for that. That gives the wire lengths: about 18 cm for
-    each button wire and about 20 cm for the plug piece soldered to the
-    board (from the model, with the hole positions taken from a photo).
-  - **Assembly order** (from the model, not tried): solder the board, the
-    sensor and the Jewel on the bench and test them there; board and sensor
-    onto the sled; plug piece and button wires up through the handle, the
-    button's nut over its two wires; button wires out through the button
-    hole; cell in, sled in, cap on; solder the button outside the hole, push
-    it in and tighten the nut through the neck; matrix into the lower shaft
-    half, plug it in above the post, shaft onto the post, ring nut on; upper
-    half on; Jewel in its carrier, plugged in, star on.
+    10 cm of slack for that. The plug piece soldered to the board is about
+    20 cm. Each button wire is about 22 cm: the button is mounted in the
+    handle before its wires go onto the board (see the assembly order), so
+    the wires must reach from the button out of the bottom of the handle to
+    the board lying on the sled there, 18 cm in the model plus margin. (All
+    from the model, with the hole positions taken from a photo.)
+  - **Assembly order** (from the model, not tried; the button's place in it
+    is Tim's, 8 December): solder the board, the sensor and the Jewel on
+    the bench, without the button's wires, and test them there. Solder the
+    two wires to the button on the bench, push their free ends in through
+    the button hole and out at the bottom of the handle, drop the nut over
+    them with the handle bottom up, hold the nut with a finger through the
+    neck and turn the button tight from outside; the free ends turn along,
+    so the wires do not twist. Solder the two wires to the board (33 and
+    the corner GND) and test the button. Board and sensor onto the sled;
+    plug piece up through the handle; cell in, sled in, cap on; matrix into
+    the lower shaft half, plug it in above the post, shaft onto the post,
+    ring nut on; upper half on; Jewel in its carrier, plugged in, star on.
+    `docs/soldering-guide.html` walks through the soldering step by step.
   - Assumed and to be checked on the first print: 20.3 mm from the board to
     the top of the cell (from Tim's 25 mm overall), and the socket and
     switch positions.

@@ -24,9 +24,10 @@ Prices and stock were read from the shop pages on 1 December 2026 (buttons:
 - **Button:** metal, waterproof (IP66), momentary, two solder pins. It needs
   a 16 mm hole in a wall of at most 6 mm, the same hole as the LED buttons.
   Stock showed "50+".
-- **JST-SM cables:** cut each in two, not in the middle: about 20 cm on the
-  plug that fits the matrix's input (handle end) and 10 cm on the plug that
-  fits its output (Jewel end). The long piece has to reach from the board up
+- **JST-SM cables:** sold as 30 cm, measured by Tim at about 27 cm. Cut
+  each in two, not in the middle: 20 cm on the plug that fits the matrix's
+  input (handle end) and the rest, about 7 cm, on the plug that fits its
+  output (Jewel end). The long piece has to reach from the board up
   through the neck and leave slack for pulling the sled. The matrix photos
   show this plug type; the page text does not confirm it.
 - **Level shifter:** only needed if the LEDs flicker on the 3.3 V signal. It

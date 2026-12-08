@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a joint</title>
+<style>
+  .wrap { font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground, #222); font-size: 14px; line-height: 1.45; }
+  h2 { font-size: 16px; font-weight: 600; margin: 22px 0 2px; }
+  h2:first-child { margin-top: 0; }
+  p.sub { margin: 0 0 10px; color: var(--muted-foreground, #666); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--border, #ccc); border-radius: var(--radius, 8px); padding: 8px 12px 12px; }
+  .card svg { display: block; width: 100%; height: auto; }
+  .card h3 { font-size: 15px; font-weight: 600; margin: 4px 0 2px; }
+  .card h3 span { display: inline-block; min-width: 1.5em; color: var(--muted-foreground, #666); font-weight: 400; }
+  .card p { margin: 0; color: var(--muted-foreground, #666); }
+  .ok { color: var(--success, #2f9e5f); }
+  .no { color: var(--destructive, #d9485f); }
+  svg text { font-family: var(--font-sans, system-ui, sans-serif); font-size: 11px; fill: var(--muted-foreground, #666); }
+  .arr { stroke: var(--foreground, #222); stroke-width: 1.6; fill: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script>
+const GOLD = "#c9a34a", COPPER = "#d08a4a", TIN = "#c8ccd2", TIN_EDGE = "#8a8f97", PCB = "#1c1f24";
+const INS = "var(--chart-2, #2f9e8f)";
+
+// The board edge-on, chip side up, with one plated hole at x.
+function board(holes = [170]) {
+  let s = "", x0 = 40;
+  for (const x of [...holes, null]) {
+    const x1 = x === null ? 300 : x - 8;
+    s += `<rect x="${x0}" y="130" width="${x1 - x0}" height="13" fill="${PCB}" stroke="var(--border, #888)"/>`;
+    if (x !== null) {
+      s += `<rect x="${x - 8}" y="130" width="2.5" height="13" fill="${GOLD}"/><rect x="${x + 5.5}" y="130" width="2.5" height="13" fill="${GOLD}"/>
+        <rect x="${x - 21}" y="126" width="15" height="4" fill="${GOLD}"/><rect x="${x + 6}" y="126" width="15" height="4" fill="${GOLD}"/>`;
+      x0 = x + 8;
+    }
+  }
+  return s + `<text x="300" y="122" text-anchor="end">chip side</text><text x="300" y="158" text-anchor="end">battery side</text>`;
+}
+// A wire up through the hole from below, bent over underneath.
+function wire(x = 170, top = 96, tinned = true) {
+  return `<path d="M${x} 154 V168 Q${x} 184 ${x - 16} 184 H58" stroke="${INS}" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M${x} 156 V${top}" stroke="${tinned ? TIN : COPPER}" stroke-width="7"/>`;
+}
+function iron(tx, ty, rot = 40) {
+  return `<g transform="translate(${tx} ${ty}) rotate(${rot})">
+    <rect x="-150" y="-12" width="74" height="24" rx="6" fill="#3a3f47" stroke="var(--border, #888)"/>
+    <polygon points="0,0 -16,-7 -78,-7 -78,7 -16,7" fill="#aeb4bc" stroke="#6b7078"/>
+    <polygon points="0,0 -16,-7 -28,-7 -28,7 -16,7" fill="#e8843a" opacity="0.6"/></g>`;
+}
+function solder(x, y, fx = 312, fy = 26) {
+  return `<path d="M${fx} ${fy} L${x} ${y}" stroke="${TIN_EDGE}" stroke-width="5.5" stroke-linecap="round"/><path d="M${fx} ${fy} L${x} ${y}" stroke="${TIN}" stroke-width="3.5" stroke-linecap="round"/>`;
+}
+function cone(x = 170, top = 100) {
+  return `<rect x="${x - 5.5}" y="130" width="11" height="13" fill="${TIN}"/>
+    <path d="M${x - 21} 126 Q${x - 7} 124 ${x - 4} ${top} H${x + 4} Q${x + 7} 124 ${x + 21} 126 Z" fill="${TIN}" stroke="${TIN_EDGE}"/>`;
+}
+function arrow(x1, y1, x2, y2) {
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 8;
+  const p = d => `${(x2 - h * Math.cos(a + d)).toFixed(1)} ${(y2 - h * Math.sin(a + d)).toFixed(1)}`;
+  return `<path class="arr" d="M${x1} ${y1} L${x2} ${y2} M${p(0.45)} L${x2} ${y2} L${p(-0.45)}"/>`;
+}
+const label = (x, y, t, anchor = "start") => `<text x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`;
+
+const sections = [
+  { title: "First: tin every wire end", sub: "Iron at about 350 °C. Tip wiped and silver.", cards: [
+    { h: "Solder onto the wire, not the tip", p: "Tip under the bare end, solder on top. Stop when it has soaked in, after a second or two.",
+      svg: `<path d="M40 110 H170" stroke="${INS}" stroke-width="12" stroke-linecap="round"/><path d="M172 110 H232" stroke="${COPPER}" stroke-width="7"/>
+        ${iron(204, 116, -25)}${solder(208, 104)}${label(236, 114, "twisted strands")}` },
+    { h: "Tinned", p: "The end is silver and stiff, and the strands are one.",
+      svg: `<path d="M40 110 H170" stroke="${INS}" stroke-width="12" stroke-linecap="round"/><path d="M172 110 H232" stroke="${TIN_EDGE}" stroke-width="8.5"/><path d="M172 110 H232" stroke="${TIN}" stroke-width="6.5"/>` },
+  ] },
+  { title: "One joint in a board hole", sub: "The board is seen from its edge. Three to five seconds from start to finish.", cards: [
+    { n: 1, h: "Wire through, bent over", p: "In from the battery side. Bend it underneath so it holds itself.",
+      svg: board() + wire() + arrow(196, 200, 176, 178) + label(200, 204, "bent, so it stays put") + label(148, 116, "ring", "end") + arrow(150, 118, 158, 125) },
+    { n: 2, h: "Heat ring and wire together", p: "The tip touches both at once. Count to two.",
+      svg: board() + wire() + iron(165, 125) + label(200, 92, "the tip touches both") + arrow(198, 96, 173, 120) },
+    { n: 3, h: "Feed solder opposite the tip", p: "Into the spot where ring and wire meet, not onto the tip. Two or three millimetres.",
+      svg: board() + wire() + `<path d="M172 126 Q178 112 186 126 Z" fill="${TIN}" stroke="${TIN_EDGE}"/>` + iron(165, 125) + solder(180, 121) },
+    { n: 4, h: "Solder away, then the iron", p: "The solder flows round the wire and into the hole. Take the solder off first, the iron a second later.",
+      svg: board() + wire() + cone() + iron(152, 110) + solder(232, 86) + arrow(250, 100, 274, 82) + label(280, 98, "first") + arrow(112, 114, 90, 94) + label(56, 122, "second") },
+    { n: 5, h: "Hold still, then cut", p: "Do not move the wire until the joint turns matt, about three seconds. Then cut the end off at 1 mm.",
+      svg: board() + wire(170, 86) + cone() + `<path d="M150 96 H190" stroke="var(--foreground, #222)" stroke-width="1.5" stroke-dasharray="4 3"/>` + label(196, 100, "cut here") },
+  ] },
+  { title: "What it should look like", sub: "Lead-free solder sets satin, not mirror-bright. That is normal.", cards: [
+    { h: `<span class="ok">Good</span>`, p: "A small cone that hugs the wire and covers the ring.",
+      svg: board() + wire(170, 100) + cone() },
+    { h: `<span class="no">Redo:</span> a ball`, p: "Solder sits on the wire and the ring is bare. The ring was too cold. Heat ring and wire again and add a touch of fresh solder.",
+      svg: board() + wire(170, 96) + `<circle cx="170" cy="111" r="13" fill="${TIN}" stroke="${TIN_EDGE}"/>` + label(198, 108, "bare ring") + arrow(198, 112, 186, 124) },
+    { h: `<span class="no">Redo:</span> a bridge`, p: "Solder joins two holes. Wipe the tip and draw it through the gap.",
+      svg: board([140, 200]) + wire(140, 100) + `<path d="M200 156 V100" stroke="${TIN}" stroke-width="7"/><path d="M200 154 V176" stroke="var(--chart-3, #d08a1c)" stroke-width="11" stroke-linecap="round"/>`
+        + `<path d="M119 126 Q133 124 136 102 H144 Q148 116 170 116 Q192 116 196 102 H204 Q207 124 221 126 Z" fill="${TIN}" stroke="${TIN_EDGE}"/>` },
+  ] },
+  { title: "A pad or pin with no hole to go through", sub: "For the star's light and the button.", cards: [
+    { n: 1, h: "Solder onto the pad first", p: "A small dome. On the button's pins, keep each touch under three seconds: they sit in plastic.",
+      svg: `<rect x="40" y="130" width="260" height="13" fill="${PCB}" stroke="var(--border, #888)"/><rect x="140" y="126" width="60" height="4" fill="${GOLD}"/>
+        <path d="M142 126 Q170 104 198 126 Z" fill="${TIN}" stroke="${TIN_EDGE}"/>${iron(150, 122)}${solder(190, 118)}` },
+    { n: 2, h: "Lay the tinned wire on and heat", p: "Until wire and dome melt into one. Hold still until it sets.",
+      svg: `<rect x="40" y="130" width="260" height="13" fill="${PCB}" stroke="var(--border, #888)"/><rect x="140" y="126" width="60" height="4" fill="${GOLD}"/>
+        <path d="M142 126 Q170 100 198 126 Z" fill="${TIN}" stroke="${TIN_EDGE}"/>
+        <path d="M222 116 H296" stroke="${INS}" stroke-width="11" stroke-linecap="round"/><path d="M164 116 H222" stroke="${TIN_EDGE}" stroke-width="8"/><path d="M164 116 H222" stroke="${TIN}" stroke-width="6"/>
+        ${iron(176, 111)}` },
+  ] },
+];
+
+document.getElementById("root").innerHTML = sections.map(sec => `
+  <h2>${sec.title}</h2><p class="sub">${sec.sub}</p>
+  <div class="grid">${sec.cards.map(c => `<div class="card"><svg viewBox="30 20 290 190" role="img" aria-label="${c.h.replace(/<[^>]+>/g, "")}">${c.svg}</svg><h3>${c.n ? `<span>${c.n}.</span>` : ""}${c.h}</h3><p>${c.p}</p></div>`).join("")}</div>`).join("");
+</script>
+</body>
+</html>
