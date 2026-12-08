@@ -29,7 +29,7 @@ static bool haveImu = false;
 static void findSensor() {
   haveImu = imuBegin();
   if (haveImu) {
-    Serial.println("Motion sensor found");
+    Serial.printf("Motion sensor found%s\n", imuWiresSwapped() ? " (its two data wires are the other way round, which is fine)" : "");
     return;
   }
   Wire.end();
@@ -39,17 +39,29 @@ static void findSensor() {
   const bool sda = digitalRead(PIN_SDA), scl = digitalRead(PIN_SCL);
   pinMode(PIN_SDA, INPUT);
   pinMode(PIN_SCL, INPUT);
-  // Does it answer with the two data wires the other way round?
-  bool swapped = false;
-  Wire.begin(PIN_SCL, PIN_SDA, 100000);
-  Wire.setTimeOut(20);
-  for (uint8_t a : {0x68, 0x69}) {
-    Wire.beginTransmission(a);
-    if (Wire.endTransmission() == 0) swapped = true;
+  // Are the two lines joined to each other? Pull one low and see whether the
+  // other follows.
+  pinMode(PIN_SDA, OUTPUT);
+  digitalWrite(PIN_SDA, LOW);
+  pinMode(PIN_SCL, INPUT_PULLUP);
+  delay(2);
+  const bool joined = digitalRead(PIN_SCL) == LOW;
+  pinMode(PIN_SDA, INPUT);
+  pinMode(PIN_SCL, INPUT);
+  // Does anything answer at any address, with the wires either way round?
+  char found[64] = "";
+  for (int way = 0; way < 2; way++) {
+    Wire.begin(way ? PIN_SCL : PIN_SDA, way ? PIN_SDA : PIN_SCL, 100000);
+    Wire.setTimeOut(20);
+    for (uint8_t a = 0x08; a < 0x78; a++) {
+      Wire.beginTransmission(a);
+      if (Wire.endTransmission() == 0 && strlen(found) < sizeof found - 16)
+        snprintf(found + strlen(found), 16, " 0x%02X%s", a, way ? "(swapped)" : "");
+    }
+    Wire.end();
   }
-  Wire.end();
-  Serial.printf("  no sensor: SDA (pin %d) %s, SCL (pin %d) %s%s\n", PIN_SDA, sda ? "high" : "LOW", PIN_SCL, scl ? "high" : "LOW",
-                swapped ? "  -> it ANSWERS with the two data wires swapped" : "  (no answer with the wires swapped either)");
+  Serial.printf("  no sensor: SDA (pin %d) %s, SCL (pin %d) %s, lines %s, answers:%s\n", PIN_SDA, sda ? "high" : "LOW", PIN_SCL,
+                scl ? "high" : "LOW", joined ? "JOINED TO EACH OTHER" : "separate", found[0] ? found : " none");
 }
 
 void setup() {
@@ -58,7 +70,8 @@ void setup() {
   ledBegin();
   batteryBegin();
   haveImu = imuBegin();
-  Serial.printf("\nBring-up. Motion sensor %s\n", haveImu ? "found" : "NOT found");
+  Serial.printf("\nBring-up. Motion sensor %s%s\n", haveImu ? "found" : "NOT found",
+                haveImu && imuWiresSwapped() ? " (its two data wires are the other way round, which is fine)" : "");
 }
 
 void loop() {

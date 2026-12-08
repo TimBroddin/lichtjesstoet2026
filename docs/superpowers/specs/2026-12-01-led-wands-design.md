@@ -355,6 +355,12 @@ out of range or never built, they behave exactly as described above.
 | MPU-6050 VCC, GND, SDA, SCL | 3V3, GND, GPIO 21, GPIO 22 |
 | Button, two pins | GPIO 33 and GND (internal pull-up) |
 
+The sensor's two data wires (SDA and SCL) may be soldered either way round.
+The firmware looks for the sensor on 21 and 22 both ways and uses whichever
+answers (added 8 December: the third board had them swapped, and there is
+nothing in the house to desolder with). The button's two wires can also go
+either way.
+
 Tim measured the board on 4 December: 91 × 29 mm, and 25 mm high with a
 cell in it. His photos show two rows of 20 holes. From the aerial end, on
 the chip side, the first row reads GND, 23, 22, TX, RX, 21, GND, 19, 18, 5,

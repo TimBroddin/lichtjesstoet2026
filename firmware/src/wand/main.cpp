@@ -99,7 +99,7 @@ void setup() {
 
   if (ignoreButton) Serial.println("\nWoken by the button.");
   Serial.printf("\nWand %02X:%02X:%02X:%02X:%02X:%02X  sensor %s  radio %s  cell %d mV\n", mac[0], mac[1], mac[2], mac[3],
-                mac[4], mac[5], haveImu ? "found" : "NOT FOUND (no motion)", haveRadio ? "on" : "FAILED", (int)batteryMv);
+                mac[4], mac[5], !haveImu ? "NOT FOUND (no motion)" : imuWiresSwapped() ? "found (data wires swapped)" : "found", haveRadio ? "on" : "FAILED", (int)batteryMv);
 }
 
 void loop() {
