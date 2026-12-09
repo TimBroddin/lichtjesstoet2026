@@ -207,10 +207,19 @@ dark), `autoMinutes`. It replaces the repeated light command of today. A
 wand takes over whatever the last State said. A wand does not save these
 two: switched off and on, it is at normal light, no automatic change.
 
-So that a remote that restarts does not undo what was set: after starting,
-the remote sends no State until it has heard a heartbeat, and takes its
-two values from that heartbeat (the heartbeat already carries `light`). If
-it hears no wand for 3 s it starts from normal, off.
+So that a remote that restarts does not undo what was set: until the
+parent chooses a light or an automatic change on it, the remote follows
+the wands. It takes "dim", "dark" and a number of minutes from any
+heartbeat that says so (the heartbeat already carries `light`), and sends
+no State at all while it has nothing but "normal" and "off". Those two say
+nothing: a wand switched on a moment ago reports them too. Once the parent
+has chosen, the remote's own values count and are sent every second,
+"normal" and "off" included.
+
+This replaces the first version (take both values from the first
+heartbeat, or start from normal after 3 s without one). The code review of
+8 December showed two ways that undid what was set: the first wand heard
+had just been switched on, or the wands came into range later than 3 s.
 
 When the remote is gone for longer (switched off, cell empty, out of
 range), a wand lets go by itself: after 60 s without a State it returns to
@@ -224,12 +233,12 @@ today):
 
 | Command | What the wand does |
 |---|---|
-| Set effect (number) | Goes to that effect. Sent to all, every wand does, solo ones too. Sent to one wand, that wand also goes solo, because otherwise its sisters would follow it. |
+| Set effect (number) | Goes to that effect. Sent to all, every wand does, solo ones too. Sent to one wand, that wand also goes solo, because otherwise its sisters would follow it. A wand already on that effect carries on with it and does not start it again. |
 | Together | As today: a solo wand rejoins. |
 | Set solo (on/off) | That wand leaves or rejoins. |
 | Set colour (number) | Takes that colour of the palette of eight and saves it. |
 | Set name (letter) | Saves the letter. |
-| Find | Blinks its whole panel and star white twice a second for 3 s, then carries on. Seen even when the light is set to dark (at the dim level). |
+| Find | Blinks its whole panel and star white twice a second for 3 s, then carries on. Seen even when the light is set to dark (at the dim level). Asked again while it blinks, it blinks on in the same rhythm for 3 s more, never faster. |
 | Show | Starts the show (below). |
 
 "Next effect" is no longer sent.
@@ -247,7 +256,12 @@ today):
   it is not there already. Wands that are together share the clock, so
   they change at the same moment to the same effect and none is skipped.
   A solo wand uses its own clock. Pressing the button still changes the
-  effect until the next period begins.
+  effect until the next period begins. Only a clock that runs on into the
+  next period counts. When the clock leaps (a wand joins her sisters, goes
+  solo or comes back, or had its lights off) the wand starts counting from
+  where it is and takes the group's effect from the heartbeats, so a wand
+  that joins does not undo an effect a child chose. Another number of
+  minutes from the remote does not change the effect either.
 - **Show**, ten seconds, counted from when the command arrives, on every
   wand in range whether together or solo:
   - 0 to 1 s: fade to dark.
@@ -260,6 +274,8 @@ today):
   The burst is at 7 s on every wand whatever the number of wands, so a
   wand that miscounts the others is still in time for it.
 - A wand whose cell is at "dark" level ignores Find and Show.
+- A colour or a name from the remote is told back in a heartbeat at once,
+  so the remote's screen is right before the next press.
 
 ### The remote's screen and menu
 

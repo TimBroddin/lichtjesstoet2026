@@ -289,6 +289,7 @@ void test_a_sisters_pulse_shows_once_in_her_colour_even_when_solo() {
 // ---- the remote ----
 
 static bool isSnow(const Frame& f);
+static bool isPassItOn(const Frame& f);
 
 static Received stateFrom(uint8_t light, uint8_t autoMinutes) {
   Received r = {};
@@ -450,57 +451,62 @@ void test_a_wand_returns_to_normal_light_a_minute_after_the_remote_went_quiet() 
 // The effect a wand alone should show at clock `ms` with a change every minute.
 static uint8_t effectOfTheMinute(uint32_t ms) { return (uint8_t)((ms / 60000) % EFFECT_COUNT); }
 
+// Frames every 16 ms up to `until`, with the remote's State once a second:
+// time has to pass as it does on a wand, a leap of the clock is not a new minute.
+static void runWithState(Wand& w, uint32_t& now, uint32_t until, uint8_t autoMinutes) {
+  const Received on = stateFrom(LIGHT_NORMAL, autoMinutes);
+  for (; now < until; now += 16) frame(w, now, false, -1, &on, now % 1000 < 16 ? 1 : 0);
+}
+
 void test_automatic_change_takes_the_effect_from_the_clock() {
   Wand w({4, false, 0, true}, MAC);
   uint32_t now = 0;
-  frame(w, now, false);
-  const Received on = stateFrom(LIGHT_NORMAL, 1);
-  now = 20000;
-  frame(w, now, false, -1, &on, 1);
-  step(w, now, false, 5000);
+  step(w, now, false, 20000);
+  runWithState(w, now, 25000, 1);
   TEST_ASSERT_EQUAL_UINT8(4, w.settings().effect);  // not at once: only when a new minute begins
-  now = 59900;
-  frame(w, now, false, -1, &on, 1);
+  runWithState(w, now, 59900, 1);
   TEST_ASSERT_EQUAL_UINT8(4, w.settings().effect);
-  now = 60050;
-  frame(w, now, false, -1, &on, 1);
+  runWithState(w, now, 60050, 1);
   TEST_ASSERT_EQUAL_UINT8(effectOfTheMinute(60050), w.settings().effect);
-  now = 180020;
-  frame(w, now, false, -1, &on, 1);
-  TEST_ASSERT_EQUAL_UINT8(effectOfTheMinute(180020), w.settings().effect);
+  runWithState(w, now, 180050, 1);
+  TEST_ASSERT_EQUAL_UINT8(effectOfTheMinute(180050), w.settings().effect);
 }
 
 void test_the_button_still_works_during_automatic_change() {
   Wand w({4, false, 0, true}, MAC);
   uint32_t now = 0;
-  frame(w, now, false);
-  const Received on = stateFrom(LIGHT_NORMAL, 1);
-  now = 60100;
-  frame(w, now, false, -1, &on, 1);  // armed in minute 1
+  runWithState(w, now, 60100, 1);
+  TEST_ASSERT_EQUAL_UINT8(1, w.settings().effect);  // the effect of minute 1
   press(w, now, 200);
-  TEST_ASSERT_EQUAL_UINT8(5, w.settings().effect);  // at once
-  step(w, now, false, 20000);
-  TEST_ASSERT_EQUAL_UINT8(5, w.settings().effect);  // and it stays until the minute is over
-  now = 120010;
-  frame(w, now, false, -1, &on, 1);
-  TEST_ASSERT_EQUAL_UINT8(effectOfTheMinute(120010), w.settings().effect);
+  TEST_ASSERT_EQUAL_UINT8(2, w.settings().effect);  // at once
+  press(w, now, 200);
+  TEST_ASSERT_EQUAL_UINT8(3, w.settings().effect);
+  runWithState(w, now, 119900, 1);
+  TEST_ASSERT_EQUAL_UINT8(3, w.settings().effect);  // and it stays until the minute is over
+  runWithState(w, now, 120050, 1);
+  TEST_ASSERT_EQUAL_UINT8(effectOfTheMinute(120050), w.settings().effect);
 }
 
 void test_automatic_change_stops_when_switched_off() {
   Wand w({4, false, 0, true}, MAC);
   uint32_t now = 0;
-  frame(w, now, false);
-  Received r = stateFrom(LIGHT_NORMAL, 1);
-  now = 1000;
-  frame(w, now, false, -1, &r, 1);
-  r = stateFrom(LIGHT_NORMAL, 0);
-  now = 2000;
-  frame(w, now, false, -1, &r, 1);
-  now = 61000;
-  frame(w, now, false, -1, &r, 1);
-  now = 125000;
-  frame(w, now, false);
+  runWithState(w, now, 2000, 1);
+  runWithState(w, now, 125000, 0);
+  step(w, now, false, 70000);  // and with the remote gone
   TEST_ASSERT_EQUAL_UINT8(4, w.settings().effect);
+}
+
+// After the lights were off for a while the clock has leapt: the wand does not
+// take that for the turn of a minute.
+void test_a_leap_of_the_clock_is_not_a_new_minute() {
+  Wand w({4, false, 0, true}, MAC);
+  uint32_t now = 0;
+  runWithState(w, now, 30000, 1);
+  now = 65000;  // the board stood still for half a minute
+  runWithState(w, now, 70000, 1);
+  TEST_ASSERT_EQUAL_UINT8(4, w.settings().effect);
+  runWithState(w, now, 120050, 1);
+  TEST_ASSERT_EQUAL_UINT8(effectOfTheMinute(120050), w.settings().effect);  // the next real one counts
 }
 
 // Two wands that are together are told the effect of the minute by the clock
@@ -515,6 +521,188 @@ void test_two_wands_change_to_the_same_effect_at_the_same_moment() {
     TEST_ASSERT_EQUAL_UINT8(a.settings().effect, b.settings().effect);
   }
   TEST_ASSERT_EQUAL_UINT8((250000 / 120000) % EFFECT_COUNT, a.settings().effect);
+}
+
+// The radio between two wands: what each sent in its last frame, the other hears in the next.
+struct Pair {
+  Wand a, b;
+  WandOutputs oa, ob;
+  Received toA[4], toB[4];
+  uint8_t nA = 0, nB = 0;
+  bool bOn = true;  // false: wand B is still switched off
+  Pair(uint8_t effect) : a({effect, false, 0, true}, MAC), b({effect, false, 0, true}, SISTER) {}
+  // `extraA` is heard by wand A only (a message from the remote that B missed).
+  void tick(uint32_t now, bool downA = false, const Received* extraA = nullptr, const Received* extraBoth = nullptr) {
+    if (extraA && nA < 4) toA[nA++] = *extraA;
+    if (extraBoth && nA < 4) toA[nA++] = *extraBoth;
+    if (extraBoth && nB < 4) toB[nB++] = *extraBoth;
+    a.tick({now, downA, STILL, -1, toA, nA}, oa);
+    if (bOn) b.tick({now, false, STILL, -1, toB, nB}, ob);
+    else ob.txCount = 0;
+    nA = nB = 0;
+    for (uint8_t i = 0; i < ob.txCount && nA < 3; i++) {
+      memcpy(toA[nA].from, SISTER, 6);
+      toA[nA++].msg = ob.tx[i];
+    }
+    for (uint8_t i = 0; i < oa.txCount && nB < 3; i++) {
+      memcpy(toB[nB].from, MAC, 6);
+      toB[nB++].msg = oa.tx[i];
+    }
+  }
+};
+static Pair* pairOf(uint8_t effect) {
+  static Pair* p = nullptr;  // big: not on the stack
+  delete p;
+  p = new Pair(effect);
+  return p;
+}
+
+// An effect for all that only one wand heard still reaches her sister.
+void test_an_effect_from_the_remote_that_one_wand_missed_reaches_it_through_its_sister() {
+  Pair& p = *pairOf(4);
+  uint32_t now = 0;
+  for (; now < 3000; now += 16) p.tick(now);
+  const Received r = commandFrom(1, EVERYONE, Cmd::SetEffect, 8);
+  p.tick(now, false, &r);
+  for (uint32_t end = now + 1000; now < end; now += 16) p.tick(now);
+  TEST_ASSERT_EQUAL_UINT8(8, p.a.settings().effect);
+  TEST_ASSERT_EQUAL_UINT8(8, p.b.settings().effect);
+}
+
+// The list on the remote opens on the effect that is running; choosing it must
+// not make the wands start it again from black.
+static uint32_t lightOf(const Frame& f) {
+  uint32_t sum = 0;
+  for (uint8_t y = 0; y < ALONG; y++)
+    for (uint8_t x = 0; x < AROUND; x++) sum += f.at(x, y).r + f.at(x, y).g + f.at(x, y).b;
+  return sum;
+}
+
+void test_choosing_the_effect_that_is_already_running_changes_nothing() {
+  Wand w({1, false, 0, true}, MAC);  // fire: started again it is black for a moment
+  fresh();
+  uint32_t now = 0;
+  step(w, now, false, 3000);
+  uint32_t least = lightOf(out.frame);
+  for (uint32_t end = now + 1000; now < end; now += 16) {
+    frame(w, now, false);
+    if (lightOf(out.frame) < least) least = lightOf(out.frame);
+  }
+  TEST_ASSERT_TRUE(least > 5000);
+  sawChange = false;
+  const Received r = commandFrom(1, EVERYONE, Cmd::SetEffect, 1);
+  frame(w, now, false, -1, &r, 1);
+  for (uint32_t end = now + 500; now < end; now += 16) {
+    frame(w, now, false);
+    TEST_ASSERT_EQUAL_UINT8(255, out.fadeMix);
+    TEST_ASSERT_TRUE(lightOf(out.frame) > least / 2);  // the fire burns on
+  }
+  TEST_ASSERT_FALSE(sawChange);
+  // For this wand alone it still leaves the group, and that is saved.
+  const Received one = commandFrom(2, MAC, Cmd::SetEffect, 1);
+  frame(w, now, false, -1, &one, 1);
+  TEST_ASSERT_TRUE(w.settings().solo);
+  TEST_ASSERT_TRUE(sawChange);
+  TEST_ASSERT_EQUAL_UINT8(255, out.fadeMix);
+  for (uint32_t end = now + 500; now < end; now += 16) {
+    frame(w, now, false);
+    TEST_ASSERT_TRUE(lightOf(out.frame) > least / 2);
+  }
+}
+
+// A wand that is switched on while her sisters are in minute 3 must not take
+// "the effect of minute 3" and push it on them: a child may have chosen
+// another since.
+void test_a_wand_that_joins_late_does_not_undo_the_effect_the_group_is_on() {
+  Wand w({0, false, 0, true}, MAC);
+  fresh();
+  uint32_t now = 0;
+  const Received on = stateFrom(LIGHT_NORMAL, 1);
+  frame(w, now, false, -1, &on, 1);  // the remote first
+  now += 16;
+  step(w, now, false, 200);
+  const Received hb = heartbeatFrom(SISTER, 200000, 7, 9);  // 3 min 20 s on the clock, and effect 7 by a button
+  frame(w, now, false, -1, &hb, 1);
+  now += 16;
+  sentCount = 0;
+  step(w, now, false, 2000);
+  TEST_ASSERT_EQUAL_UINT8(7, w.settings().effect);
+  TEST_ASSERT_EQUAL_UINT16(9, lastHeartbeat().change);  // and it did not claim a change of its own
+  // The next minute on the clock is hers too.
+  step(w, now, false, 40000);
+  TEST_ASSERT_EQUAL_UINT8(4, w.settings().effect);
+}
+
+// Two wands, a button press on one, then the minute: they never part for
+// longer than a heartbeat takes.
+void test_two_wands_that_hear_each_other_stay_on_one_effect_through_presses_and_minutes() {
+  Pair& p = *pairOf(4);
+  const Received on = stateFrom(LIGHT_NORMAL, 1);
+  uint32_t apart = 0;
+  for (uint32_t now = 0; now <= 200000; now += 16) {
+    const bool down = now >= 70000 && now < 70200;  // a short press on A in minute 1
+    p.tick(now, down, nullptr, now % 1000 < 16 ? &on : nullptr);
+    apart = p.a.settings().effect == p.b.settings().effect ? 0 : apart + 16;
+    TEST_ASSERT_TRUE(apart < 300);
+    if (now == 65008) TEST_ASSERT_EQUAL_UINT8(1, p.a.settings().effect);   // minute 1
+    if (now == 75008) TEST_ASSERT_EQUAL_UINT8(2, p.b.settings().effect);   // the press, heard by B
+    if (now == 125008) TEST_ASSERT_EQUAL_UINT8(2, p.b.settings().effect);  // minute 2 is effect 2 anyway
+    if (now == 185008) TEST_ASSERT_EQUAL_UINT8(3, p.b.settings().effect);  // minute 3
+  }
+}
+
+// Another number of minutes is not "a new period": nothing changes then,
+// also when the count of periods happens to go up by one (130 s is in the
+// first period of five minutes and in the second of two).
+void test_changing_the_minutes_of_automatic_change_changes_no_effect_by_itself() {
+  Wand w({5, false, 0, true}, MAC);
+  uint32_t now = 0;
+  runWithState(w, now, 130000, 5);
+  TEST_ASSERT_EQUAL_UINT8(5, w.settings().effect);
+  runWithState(w, now, 135000, 2);
+  TEST_ASSERT_EQUAL_UINT8(5, w.settings().effect);
+  runWithState(w, now, 240050, 2);
+  TEST_ASSERT_EQUAL_UINT8(2, w.settings().effect);  // 240 s: the third period of two minutes
+  runWithState(w, now, 250000, 1);
+  TEST_ASSERT_EQUAL_UINT8(2, w.settings().effect);
+  runWithState(w, now, 300050, 1);
+  TEST_ASSERT_EQUAL_UINT8(5, w.settings().effect);  // 300 s: minute 5
+}
+
+// A wand switched on after the minute turned takes the effect her sister got
+// from it, not the one her sister started with.
+void test_a_wand_switched_on_later_takes_the_effect_automatic_change_gave() {
+  Pair& p = *pairOf(4);
+  const Received on = stateFrom(LIGHT_NORMAL, 1);
+  p.bOn = false;
+  uint32_t now = 0;
+  for (; now < 70000; now += 16) p.tick(now, false, now % 1000 < 16 ? &on : nullptr);
+  TEST_ASSERT_EQUAL_UINT8(1, p.a.settings().effect);
+  p.bOn = true;
+  for (; now < 72000; now += 16) p.tick(now, false, nullptr, now % 1000 < 16 ? &on : nullptr);
+  TEST_ASSERT_EQUAL_UINT8(1, p.b.settings().effect);
+  TEST_ASSERT_EQUAL_UINT8(1, p.a.settings().effect);
+}
+
+// A colour or a name from the remote is told back at once, so the remote's
+// screen is right before the next press.
+void test_a_colour_or_name_from_the_remote_is_told_back_at_once() {
+  Wand w({0, false, 0, true}, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 1100);  // a heartbeat has just gone
+  fresh();
+  const Received c = commandFrom(1, MAC, Cmd::SetColour, 5);
+  frame(w, now, false, -1, &c, 1);
+  now += 16;
+  frame(w, now, false);
+  TEST_ASSERT_EQUAL_UINT8(5, lastHeartbeat().colourIndex);
+  fresh();
+  const Received n = commandFrom(2, MAC, Cmd::SetName, 'K');
+  now += 16;
+  frame(w, now, false, -1, &n, 1);
+  now += 16;
+  frame(w, now, false);
+  TEST_ASSERT_EQUAL_CHAR('K', lastHeartbeat().name);
 }
 
 // ---- find and show ----
@@ -538,6 +726,38 @@ void test_find_blinks_the_whole_wand_white_twice_a_second_for_three_seconds() {
   TEST_ASSERT_EQUAL_INT(6, whites);  // twice a second
   step(w, now, false, 100);
   TEST_ASSERT_FALSE(onlyWhiteRings());  // the rainbow again
+}
+
+// "Find it" pressed again and again must not make the blinking faster.
+void test_find_pressed_again_keeps_blinking_in_step() {
+  Wand w({0, false, 0, true}, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 1000);
+  bool was = false;
+  uint32_t lastStart = 0, shortest = 100000, lastFind = 0;
+  uint16_t id = 1;
+  const uint32_t begin = now;
+  for (; now < begin + 2600; now += 16) {
+    const bool again = now - lastFind >= 290;
+    const Received r = commandFrom(id, MAC, Cmd::Find);
+    if (again) {
+      lastFind = now;
+      id++;
+    }
+    frame(w, now, false, -1, &r, again ? 1 : 0);
+    const bool white = out.frame.at(0, 0) == (Rgb{255, 255, 255});
+    if (white && !was) {
+      if (lastStart && now - lastStart < shortest) shortest = now - lastStart;
+      lastStart = now;
+    }
+    was = white;
+  }
+  TEST_ASSERT_TRUE(shortest >= FIND_BLINK_MS - 20);
+  // It blinks on for three seconds after the last press, then stops.
+  step(w, now, false, lastFind + FIND_MS - 100 - now);
+  TEST_ASSERT_TRUE(onlyWhiteRings());
+  step(w, now, false, 200);
+  TEST_ASSERT_FALSE(onlyWhiteRings());
 }
 
 // "Dark" from the remote would hide the very blinking that is asked for.
@@ -574,11 +794,15 @@ void test_the_show_lasts_ten_seconds_and_the_button_works_during_it() {
   Wand w({4, false, 0, true}, MAC);  // pass it on: red in every pixel
   uint32_t now = 0;
   step(w, now, false, 1000);
+  TEST_ASSERT_TRUE(isPassItOn(out.frame));
   const Received r = commandFrom(1, EVERYONE, Cmd::Show);
   frame(w, now, false, -1, &r, 1);
   now += 16;
   step(w, now, false, 1500);
-  TEST_ASSERT_TRUE(out.frame.at(0, 0).g == out.frame.at(3, 0).g);  // rings: the effect is gone
+  int lit = 0;
+  for (uint8_t y = 0; y < ALONG; y++)
+    for (uint8_t x = 0; x < AROUND; x++) lit += !(out.frame.at(x, y) == (Rgb{0, 0, 0}));
+  TEST_ASSERT_TRUE(lit > 0 && lit < AROUND * ALONG / 2);  // pass it on lights every pixel; now only the band is there
   step(w, now, false, 6000);  // 7.5 s in: the burst
   TEST_ASSERT_EQUAL_UINT8(255, out.star.led[0].w);
   press(w, now, 200);
@@ -848,9 +1072,18 @@ int main() {
   RUN_TEST(test_automatic_change_takes_the_effect_from_the_clock);
   RUN_TEST(test_the_button_still_works_during_automatic_change);
   RUN_TEST(test_automatic_change_stops_when_switched_off);
+  RUN_TEST(test_a_leap_of_the_clock_is_not_a_new_minute);
   RUN_TEST(test_two_wands_change_to_the_same_effect_at_the_same_moment);
+  RUN_TEST(test_a_colour_or_name_from_the_remote_is_told_back_at_once);
+  RUN_TEST(test_changing_the_minutes_of_automatic_change_changes_no_effect_by_itself);
+  RUN_TEST(test_a_wand_switched_on_later_takes_the_effect_automatic_change_gave);
+  RUN_TEST(test_two_wands_that_hear_each_other_stay_on_one_effect_through_presses_and_minutes);
+  RUN_TEST(test_a_wand_that_joins_late_does_not_undo_the_effect_the_group_is_on);
+  RUN_TEST(test_choosing_the_effect_that_is_already_running_changes_nothing);
+  RUN_TEST(test_an_effect_from_the_remote_that_one_wand_missed_reaches_it_through_its_sister);
   RUN_TEST(test_find_blinks_the_whole_wand_white_twice_a_second_for_three_seconds);
   RUN_TEST(test_find_is_seen_even_when_the_light_is_set_to_dark);
+  RUN_TEST(test_find_pressed_again_keeps_blinking_in_step);
   RUN_TEST(test_the_button_still_works_while_the_wand_is_being_found);
   RUN_TEST(test_the_show_lasts_ten_seconds_and_the_button_works_during_it);
   RUN_TEST(test_a_wand_with_an_empty_cell_ignores_find_and_show);

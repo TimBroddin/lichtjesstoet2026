@@ -50,6 +50,8 @@ class Sync {
   uint8_t everyoneIndex(uint32_t nowMs, char ownName) const;
   // True when it is time to send a heartbeat (and notes that one is sent).
   bool heartbeatDue(uint32_t nowMs);
+  // Something the remote shows has changed: the next heartbeat goes at once.
+  void tellNow() { sendNow_ = true; }
 
  private:
   struct Peer {

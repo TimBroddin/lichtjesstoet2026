@@ -130,6 +130,14 @@ void test_the_old_version_is_ignored() {
   Message d = {};
   TEST_ASSERT_FALSE(decodeMessage(oldHeartbeat, sizeof oldHeartbeat, d));
   TEST_ASSERT_FALSE(decodeMessage(oldCommand, sizeof oldCommand, d));
+  // Not by its length alone: a message of today with yesterday's number is refused too.
+  Message m = {};
+  m.type = MsgType::Heartbeat;
+  m.heartbeat = {false, 1000, 3, 1, 80, 0, 0, 'A', 0};
+  const size_t n = encodeMessage(m, buf);
+  TEST_ASSERT_TRUE(decodeMessage(buf, n, d));
+  buf[2] = 1;
+  TEST_ASSERT_FALSE(decodeMessage(buf, n, d));
 }
 
 void test_a_command_with_an_unknown_number_is_ignored() {

@@ -23,10 +23,13 @@ static bool comesBefore(const Heartbeat& a, const uint8_t* aMac, const Heartbeat
 }
 
 void RemoteModel::onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32_t nowMs) {
-  if (!adopted_) {
-    adopted_ = true;
-    light_ = hb.light <= LIGHT_DARK ? hb.light : LIGHT_NORMAL;
-    autoMinutes_ = validAutoMinutes(hb.autoMinutes) ? hb.autoMinutes : 0;
+  // Until the parent chooses a light or an automatic change on this remote,
+  // it follows the wands: a remote that was switched off and on must not undo
+  // what was set. "Normal" and "off" say nothing (a wand switched on a moment
+  // ago says them too), so only the other values are taken over.
+  if (!parentChose_) {
+    if (light_ == LIGHT_NORMAL && (hb.light == LIGHT_DIM || hb.light == LIGHT_DARK)) light_ = hb.light;
+    if (autoMinutes_ == 0 && validAutoMinutes(hb.autoMinutes)) autoMinutes_ = hb.autoMinutes;
   }
   uint8_t at = count_;
   for (uint8_t i = 0; i < count_; i++)
@@ -102,7 +105,12 @@ void RemoteModel::back() {
     case Screen::Home: break;
     case Screen::Menu: screen_ = Screen::Home; break;
     case Screen::Effects: screen_ = effectsForWand_ ? Screen::Wand : Screen::Menu; break;
-    case Screen::Wand: screen_ = Screen::Menu; break;
+    case Screen::Wand:
+      screen_ = Screen::Menu;
+      // The wand may have moved in the list (a new name): the marker goes with it.
+      for (uint8_t i = 0; i < count_; i++)
+        if (sameAddress(rows_[i].mac, chosenMac_)) menuCursor_ = (uint8_t)(MENU_FIXED + i);
+      break;
     case Screen::Name: screen_ = Screen::Wand; break;
   }
 }
@@ -156,6 +164,7 @@ void RemoteModel::press(uint32_t nowMs) {
           return;
         case 2:
           light_ = (uint8_t)((light_ + 1) % 3);
+          parentChose_ = true;
           stateSentOnce_ = false;  // goes out at once
           say(nowMs, "light: %s", LIGHT_NAMES[light_]);
           return;
@@ -168,6 +177,7 @@ void RemoteModel::press(uint32_t nowMs) {
           for (uint8_t i = 0; i < 4; i++)
             if (AUTO_STEPS[i] == autoMinutes_) step = i;
           autoMinutes_ = AUTO_STEPS[(step + 1) % 4];
+          parentChose_ = true;
           stateSentOnce_ = false;
           if (autoMinutes_) say(nowMs, "new effect every %u min", (unsigned)autoMinutes_);
           else say(nowMs, "auto change off");
@@ -232,10 +242,6 @@ void RemoteModel::press(uint32_t nowMs) {
 }
 
 bool RemoteModel::nextOutgoing(uint32_t nowMs, Message& out) {
-  if (!started_) {
-    started_ = true;
-    startMs_ = nowMs;
-  }
   if (pendingLeft_ && (int32_t)(nowMs - pendingNextMs_) >= 0) {
     out.type = MsgType::Command;
     out.command = pending_;
@@ -243,9 +249,10 @@ bool RemoteModel::nextOutgoing(uint32_t nowMs, Message& out) {
     pendingNextMs_ = nowMs + REPEAT_GAP_MS;
     return true;
   }
-  // No wand heard since starting: begin from normal light, no automatic change.
-  if (!adopted_ && nowMs - startMs_ >= REMOTE_ADOPT_MS) adopted_ = true;
-  if (adopted_ && !pendingLeft_ && (!stateSentOnce_ || nowMs - stateSentMs_ >= REMOTE_STATE_MS)) {
+  // Normal light and no automatic change that nobody chose are not sent:
+  // they could undo what wands out of range still have.
+  const bool something = parentChose_ || light_ != LIGHT_NORMAL || autoMinutes_ != 0;
+  if (something && !pendingLeft_ && (!stateSentOnce_ || nowMs - stateSentMs_ >= REMOTE_STATE_MS)) {
     stateSentOnce_ = true;
     stateSentMs_ = nowMs;
     out.type = MsgType::State;

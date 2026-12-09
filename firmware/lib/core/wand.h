@@ -96,9 +96,11 @@ class Wand {
   uint32_t lastStateMs_ = 0;
   uint8_t autoMinutes_ = 0;
   bool autoArmed_ = false;     // autoPeriod_ holds the period the clock is in
+  uint32_t autoClock_ = 0;   // the clock at the last look, to notice a jump
   uint32_t autoPeriod_ = 0;
   bool finding_ = false;
   uint32_t findStartMs_ = 0;
+  uint32_t findPhaseMs_ = 0;  // when the blinking began; asking again does not restart it
   bool showing_ = false;
   uint32_t showStartMs_ = 0;
   int32_t batteryMv_ = -1;

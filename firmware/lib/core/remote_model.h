@@ -20,7 +20,6 @@
 constexpr uint8_t REMOTE_MAX_WANDS = 6;
 constexpr uint32_t REMOTE_LOST_MS = 10000;     // a wand not heard this long is "lost"
 constexpr uint32_t REMOTE_STATE_MS = 1000;     // how often the State goes out
-constexpr uint32_t REMOTE_ADOPT_MS = 3000;     // no wand heard this long after starting: begin from normal
 constexpr uint32_t REMOTE_IDLE_MS = 30000;     // no key this long: back to the home screen
 constexpr uint32_t REMOTE_FEEDBACK_MS = 2000;  // how long the bottom line says what was sent
 constexpr uint8_t REMOTE_LOW_PERCENT = 20;     // below this the percentage blinks
@@ -85,9 +84,7 @@ class RemoteModel {
   // first wand it hears, so that it does not undo what was set.
   uint8_t light_ = LIGHT_NORMAL;
   uint8_t autoMinutes_ = 0;
-  bool adopted_ = false;
-  bool started_ = false;
-  uint32_t startMs_ = 0;
+  bool parentChose_ = false;  // the parent has set light or automatic change on this remote since it started
   bool stateSentOnce_ = false;
   uint32_t stateSentMs_ = 0;
 

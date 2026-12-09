@@ -106,7 +106,11 @@ void Wand::onCommand(const Command& c, uint32_t nowMs, bool dark) {
       if (!isForAll(c.target) && !settings_.solo) {
         sync_.setSolo(true);
         settings_.solo = true;
+        changed_ = true;
       }
+      // The remote's list opens on the effect that is running: choosing it
+      // must not start it again from black.
+      if (c.arg == settings_.effect) return;
       sync_.localEffect(c.arg);
       changeEffect(c.arg, nowMs);
       return;
@@ -121,14 +125,19 @@ void Wand::onCommand(const Command& c, uint32_t nowMs, bool dark) {
       settings_.colourIndex = c.arg;
       settings_.colourChosen = true;
       changed_ = true;
+      sync_.tellNow();  // so the remote's screen is right before the next press
       return;
     case Cmd::SetName:
       if (c.arg < 'A' || c.arg > 'Z') return;
       settings_.name = (char)c.arg;
       changed_ = true;
+      sync_.tellNow();
       return;
     case Cmd::Find:
       if (dark) return;
+      // Asked again while blinking: it blinks on in step, or the presses
+      // themselves would make it flash faster.
+      if (!finding_) findPhaseMs_ = nowMs;
       finding_ = true;
       findStartMs_ = nowMs;
       return;
@@ -141,18 +150,22 @@ void Wand::onCommand(const Command& c, uint32_t nowMs, bool dark) {
 }
 
 // Automatic change: the effect is taken from the clock, so wands that are
-// together change at the same moment to the same effect. Only the passing
-// into a new period changes it; in between the button has its way.
+// together change at the same moment to the same effect. Only a clock that
+// runs on into the next period changes it; in between the button has its
+// way. After a jump of the clock (a wand joining her sisters, solo and back,
+// lights off and on) the wand only starts counting again: she gets the
+// group's effect from the heartbeats, and must not push "the effect of this
+// period" on a group that a child has given another since.
 void Wand::autoChange(uint32_t nowMs) {
   if (!autoMinutes_) return;
-  const uint32_t period = sync_.effectClock(nowMs) / (autoMinutes_ * 60000u);
-  if (!autoArmed_) {
-    autoArmed_ = true;
-    autoPeriod_ = period;
-    return;
-  }
-  if (period == autoPeriod_) return;
+  const uint32_t clock = sync_.effectClock(nowMs);
+  const uint32_t period = clock / (autoMinutes_ * 60000u);
+  const bool ranOn = autoArmed_ && clock - autoClock_ < AUTO_JUMP_MS;  // backwards counts as a jump too
+  const bool next = period == autoPeriod_ + 1;
+  autoArmed_ = true;
+  autoClock_ = clock;
   autoPeriod_ = period;
+  if (!ranOn || !next) return;
   const uint8_t to = (uint8_t)(period % EFFECT_COUNT);
   if (to == settings_.effect) return;
   sync_.localEffect(to);
@@ -244,7 +257,7 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
     if (signOn_ && now - signStartMs_ >= SIGN_MS) signOn_ = false;
     if (finding_) {
       // "Find it": the whole wand white, twice a second.
-      const bool on = (now - findStartMs_) % FIND_BLINK_MS < FIND_BLINK_MS / 2;
+      const bool on = (now - findPhaseMs_) % FIND_BLINK_MS < FIND_BLINK_MS / 2;
       out.frame.fill(on ? Rgb{255, 255, 255} : Rgb{0, 0, 0});
       out.star.fill(on ? Rgbw{0, 0, 0, 255} : Rgbw{0, 0, 0, 0});
       // Seen even when the remote has the light on "dark": it was asked for.

@@ -22,7 +22,7 @@
 
 ## Review Focus
 
-1. **The remote restarted or gone:** a restart adopts light and automatic change from the first heartbeat; 60 s without State returns a wand to normal light (Tasks 2 and 4).
+1. **The remote restarted or gone:** a restarted remote follows what the wands say until the parent chooses on it (changed after the code review, see the spec); 60 s without State returns a wand to normal light (Tasks 2 and 4).
 2. **A wand that never got the command** (out of range for 90 ms): State repeats every second so light and automatic change arrive late; one-shot commands are simply missed, and the home screen shows the truth from heartbeats (Task 4).
 3. **Wands that count the others differently during the show:** the burst is at 7 s on every wand whatever the count (Task 3).
 4. **Automatic change when clocks merge or a wand joins late:** the effect comes from the clock, so a joining wand lands on the same effect at the next period at the latest (Task 2).
@@ -96,7 +96,7 @@ class RemoteModel {
 };
 ```
 
-- [x] Tests: home lines for named, unnamed, solo, lost and low-battery (blinking) wands in letter order, and "no wand heard yet"; every menu line reachable with up, down, press, left; the list scrolls; each choice sends the right command to the right target three times and shows the feedback line for 2 s; Light and Auto change step and go out in the next State; no State before a heartbeat or 3 s; a restart adopts dim and 2 minutes from a heartbeat; long press and 30 s idle go home; the name picker saves on press and not on left; keys with no wand do not crash.
+- [x] Tests: home lines for named, unnamed, solo, lost and low-battery (blinking) wands in letter order, and "no wand heard yet"; every menu line reachable with up, down, press, left; the list scrolls; each choice sends the right command to the right target three times and shows the feedback line for 2 s; Light and Auto change step and go out in the next State; no State while nothing was chosen and the wands say normal and off; a restart takes dim and 2 minutes from a heartbeat, also when a wand that says normal was heard first; long press and 30 s idle go home; the name picker saves on press and not on left; keys with no wand do not crash.
 - [x] Implement, run, commit.
 
 ### Task 5: Board programs and documents
@@ -109,3 +109,12 @@ class RemoteModel {
 
 - [ ] Flash all three wands and the remote in one sitting. Go through the spec's "Round 2 is done when" list.
 - [ ] Merge `round2` into `main`, tag `parade`, flash nothing after.
+
+### After the code review (8 December)
+
+- [x] Choosing the effect that is running no longer starts it again from black.
+- [x] Find pressed again blinks on in step instead of faster.
+- [x] Automatic change acts only on a clock that ran on into the next period; a leap of the clock starts the count again.
+- [x] The remote follows the wands until the parent chooses, and sends no "normal, off" that nobody chose.
+- [x] A colour or name from the remote is told back at once; the menu marker follows a renamed wand.
+- [x] Tests that could not fail were replaced (the show's flash test, the show in the wand, the version check, lines that are cut), and tests were added for two wands that hear each other.

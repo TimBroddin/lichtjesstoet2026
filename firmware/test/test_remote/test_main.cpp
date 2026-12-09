@@ -211,7 +211,7 @@ void test_light_and_auto_change_step_and_go_out_with_the_state() {
   three(r, 0);
   sentCount = 0;
   run(r, 0, 50);
-  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
+  TEST_ASSERT_NULL(lastState());  // nothing was chosen yet: see "restarting the remote"
   keys(r, 100, "pddp");  // Light
   r.screen(100, lines);
   TEST_ASSERT_EQUAL_STRING("> Light: dim", lines[2]);
@@ -221,6 +221,10 @@ void test_light_and_auto_change_step_and_go_out_with_the_state() {
   keys(r, 200, "p");
   keys(r, 300, "p");
   TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, r.light());  // normal, dim, dark and round
+  sentCount = 0;
+  run(r, 300, 2500);  // back at normal it still goes out: the wands are dark until they hear it
+  TEST_ASSERT_NOT_NULL(lastState());
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
   const uint8_t steps[4] = {1, 2, 5, 0};
   keys(r, 400, "dd");  // Auto change
   for (uint8_t want : steps) {
@@ -242,6 +246,7 @@ void test_light_and_auto_change_step_and_go_out_with_the_state() {
 void test_the_state_goes_out_once_a_second() {
   RemoteModel r;
   three(r, 0);
+  keys(r, 0, "pddpP");  // light to dim
   sentCount = 0;
   run(r, 0, 5000);
   int states = 0;
@@ -250,32 +255,83 @@ void test_the_state_goes_out_once_a_second() {
 }
 
 // ---- restarting the remote ----
+// A remote that is switched on knows nothing of what was set before. Until
+// the parent chooses a light or an automatic change on it, it sends only what
+// the wands themselves say, so it cannot undo anything.
 
-void test_a_restarted_remote_takes_light_and_auto_change_from_the_first_wand_it_hears() {
+void test_a_remote_on_which_nothing_was_chosen_sends_no_state() {
   RemoteModel r;
   sentCount = 0;
-  run(r, 0, 1500);
-  TEST_ASSERT_EQUAL_INT(0, sentCount);  // nothing yet: it could undo what was set
+  run(r, 0, 10000);
+  TEST_ASSERT_EQUAL_INT(0, sentCount);
+  three(r, 10000);  // wands at normal light, no automatic change
+  run(r, 10000, 20000);
+  TEST_ASSERT_EQUAL_INT(0, sentCount);
+}
+
+void test_a_restarted_remote_takes_light_and_auto_change_from_the_wands() {
+  RemoteModel r;
+  sentCount = 0;
   r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_DIM, 2), 1510);
   run(r, 1510, 1600);
-  TEST_ASSERT_NOT_NULL(lastState());
+  TEST_ASSERT_NOT_NULL(lastState());  // and repeats it, or the wands would let go after a minute
   TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
   TEST_ASSERT_EQUAL_UINT8(2, lastState()->autoMinutes);
-  // A later wand that says something else (it was out of range) does not change it.
+  // A wand that says "normal, off" (it was switched on later) does not change it.
   r.onHeartbeat(W2, hb('B', 0, false, 90, LIGHT_NORMAL, 0), 1700);
   sentCount = 0;
   run(r, 1700, 3000);
   TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(2, lastState()->autoMinutes);
 }
 
-void test_with_no_wand_heard_for_three_seconds_the_remote_starts_from_normal() {
+// The wand heard first was switched on a moment ago and knows nothing; her
+// sisters still have dim and two minutes. They must keep them.
+void test_a_wand_that_knows_nothing_heard_first_does_not_reset_her_sisters() {
   RemoteModel r;
   sentCount = 0;
-  run(r, 0, REMOTE_ADOPT_MS - 100);
+  r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_NORMAL, 0), 1000);
+  run(r, 1000, 1400);
   TEST_ASSERT_EQUAL_INT(0, sentCount);
-  run(r, REMOTE_ADOPT_MS, REMOTE_ADOPT_MS + 100);
-  TEST_ASSERT_NOT_NULL(lastState());
+  r.onHeartbeat(W2, hb('B', 0, false, 90, LIGHT_DIM, 2), 1400);
+  run(r, 1400, 1500);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(2, lastState()->autoMinutes);
+  TEST_ASSERT_EQUAL_UINT8(2, r.autoMinutes());
+}
+
+// Also minutes later: wands that come into range are followed, not overruled.
+void test_wands_that_come_into_range_later_are_followed_too() {
+  RemoteModel r;
+  sentCount = 0;
+  run(r, 0, 120000);
+  r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_NORMAL, 5), 120000);
+  run(r, 120000, 121000);
   TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(5, lastState()->autoMinutes);
+}
+
+// Once the parent has chosen on this remote, the remote is right.
+void test_what_the_parent_chose_is_not_changed_by_what_a_wand_says() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 100, "pddddpppp");  // Auto change: 1, 2, 5 and off again
+  TEST_ASSERT_EQUAL_UINT8(0, r.autoMinutes());
+  r.onHeartbeat(W1, hb('C', 1, true, 75, LIGHT_DIM, 2), 200);  // a wand that missed it all
+  sentCount = 0;
+  run(r, 200, 1500);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(0, lastState()->autoMinutes);
+}
+
+// A light chosen in the first moment, before any wand was heard, stands.
+void test_a_choice_made_before_any_wand_was_heard_stands() {
+  RemoteModel r;
+  keys(r, 100, "pddp");  // light to dim
+  r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_NORMAL, 2), 300);
+  sentCount = 0;
+  run(r, 300, 1500);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
   TEST_ASSERT_EQUAL_UINT8(0, lastState()->autoMinutes);
 }
 
@@ -383,6 +439,11 @@ void test_naming_a_wand() {
   r.screen(4000, lines);
   TEST_ASSERT_EQUAL_STRING("> Name: A", lines[4]);
   TEST_ASSERT_EQUAL_STRING("   Effect: fire", lines[0]);
+  // Back in the menu the marker is on this wand, though it moved up the list
+  // (it now comes before the other A, by address).
+  keys(r, 4000, "lp");
+  r.screen(4000, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: fire", lines[0]);
 }
 
 void test_a_wand_without_a_name_gets_its_first_letter() {
@@ -413,7 +474,7 @@ void test_keys_with_no_wand_do_no_harm() {
   for (uint32_t t = 500; t < 40000; t += 500) {
     r.tick(t);
     r.screen(t, lines);
-    for (auto& line : lines) TEST_ASSERT_TRUE(strlen(line) < REMOTE_LINE);
+    for (auto& line : lines) TEST_ASSERT_TRUE(strlen(line) < REMOTE_LINE - 1);  // a line that was cut would be full
   }
 }
 
@@ -449,8 +510,12 @@ int main() {
   RUN_TEST(test_everyone_together_and_the_show);
   RUN_TEST(test_light_and_auto_change_step_and_go_out_with_the_state);
   RUN_TEST(test_the_state_goes_out_once_a_second);
-  RUN_TEST(test_a_restarted_remote_takes_light_and_auto_change_from_the_first_wand_it_hears);
-  RUN_TEST(test_with_no_wand_heard_for_three_seconds_the_remote_starts_from_normal);
+  RUN_TEST(test_a_remote_on_which_nothing_was_chosen_sends_no_state);
+  RUN_TEST(test_a_restarted_remote_takes_light_and_auto_change_from_the_wands);
+  RUN_TEST(test_a_wand_that_knows_nothing_heard_first_does_not_reset_her_sisters);
+  RUN_TEST(test_wands_that_come_into_range_later_are_followed_too);
+  RUN_TEST(test_what_the_parent_chose_is_not_changed_by_what_a_wand_says);
+  RUN_TEST(test_a_choice_made_before_any_wand_was_heard_stands);
   RUN_TEST(test_a_wands_own_screen);
   RUN_TEST(test_an_effect_for_one_wand_goes_to_that_wand_only);
   RUN_TEST(test_together_colour_and_find_for_one_wand);

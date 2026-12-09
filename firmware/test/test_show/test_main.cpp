@@ -102,26 +102,55 @@ void test_the_effect_fades_back_in_the_last_second() {
   TEST_ASSERT_TRUE(frame.at(2, 2) == (Rgb{200, 100, 40}));
 }
 
-void test_the_show_never_flashes_faster_than_three_times_a_second() {
-  for (uint8_t count : {1, 3}) {
-    static uint32_t lights[640];
-    uint32_t peak = 0;
-    for (int n = 0; n < 640; n++) {
-      at((uint32_t)n * 16, 0, count);
-      lights[n] = light();
-      if (lights[n] > peak) peak = lights[n];
+// A flash is a light going from under 30 % of its peak to over 70 %. More than
+// three of them in any second is too fast.
+static bool tooFast(const float* v, int n) {
+  float peak = 0;
+  for (int i = 0; i < n; i++)
+    if (v[i] > peak) peak = v[i];
+  if (peak <= 0) return false;
+  int flashes = 0, flashAt[128];
+  bool low = true;
+  for (int i = 0; i < n; i++) {
+    if (v[i] < 0.3f * peak) low = true;
+    if (low && v[i] > 0.7f * peak && flashes < 128) {
+      low = false;
+      flashAt[flashes++] = i;
     }
-    int flashes = 0, flashAt[64];
-    bool low = true;
-    for (int n = 0; n < 640; n++) {
-      if (lights[n] < 0.3 * peak) low = true;
-      if (low && lights[n] > 0.7 * peak && flashes < 64) {
-        low = false;
-        flashAt[flashes++] = n;
-      }
-    }
-    for (int k = 3; k < flashes; k++) TEST_ASSERT_TRUE(flashAt[k] - flashAt[k - 3] > 62);
   }
+  for (int k = 3; k < flashes; k++)
+    if ((flashAt[k] - flashAt[k - 3]) * 16 <= 1000) return true;
+  return false;
+}
+
+// Looked at per part of the show (the wave is far dimmer than the burst), and
+// for the whole panel, the star and every LED by itself.
+void test_the_show_never_flashes_faster_than_three_times_a_second() {
+  static float series[AROUND * ALONG + 2][400];
+  const uint32_t parts[2][2] = {{1000, 7000}, {7000, 9000}};
+  for (uint8_t count : {1, 3})
+    for (auto& part : parts) {
+      const int n = (int)((part[1] - part[0]) / 16);
+      for (int i = 0; i < n; i++) {
+        at(part[0] + (uint32_t)i * 16, 0, count);
+        series[0][i] = (float)light();
+        series[1][i] = (float)(star.led[0].r + star.led[0].g + star.led[0].b + star.led[0].w);
+        for (uint8_t y = 0; y < ALONG; y++)
+          for (uint8_t x = 0; x < AROUND; x++) {
+            const Rgb p = frame.at(x, y);
+            series[2 + y * AROUND + x][i] = (float)(p.r + p.g + p.b);
+          }
+      }
+      for (auto& one : series) TEST_ASSERT_FALSE(tooFast(one, n));
+    }
+}
+
+void test_the_flash_test_itself_sees_a_fast_flash() {
+  static float v[400];
+  for (int i = 0; i < 400; i++) v[i] = (i / 8) % 2 ? 100.0f : 0.0f;  // on and off every 128 ms
+  TEST_ASSERT_TRUE(tooFast(v, 400));
+  for (int i = 0; i < 400; i++) v[i] = (i / 16) % 2 ? 100.0f : 0.0f;  // twice a second
+  TEST_ASSERT_FALSE(tooFast(v, 400));
 }
 
 int main() {
@@ -132,5 +161,6 @@ int main() {
   RUN_TEST(test_the_burst_is_on_every_wand_at_the_same_second);
   RUN_TEST(test_the_effect_fades_back_in_the_last_second);
   RUN_TEST(test_the_show_never_flashes_faster_than_three_times_a_second);
+  RUN_TEST(test_the_flash_test_itself_sees_a_fast_flash);
   return UNITY_END();
 }

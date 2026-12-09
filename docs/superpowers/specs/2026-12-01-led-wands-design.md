@@ -309,7 +309,8 @@ out of range or never built, they behave exactly as described above.
   with an id, and carrying the address of the target wand or "all". The
   remote repeats its light level and automatic change about once a second,
   so a wand that is switched on later follows. A remote that is switched
-  on takes both from the first wand it hears, so it does not undo them. A
+  on follows what the wands say until the parent chooses on it, so it does
+  not undo them. A
   wand that has not heard the remote for a minute goes back to normal
   light and keeps the automatic change.
 - **Case:** a printed tray and lid, 115 × 36 × 30 mm, with no screws (Tim,

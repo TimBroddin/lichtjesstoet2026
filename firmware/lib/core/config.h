@@ -66,6 +66,7 @@ constexpr uint32_t REPEAT_GAP_MS = 30;
 
 // ---- the remote's extras ----
 constexpr uint32_t STATE_TIMEOUT_MS = 60000;  // no State from the remote this long: back to normal light
+constexpr uint32_t AUTO_JUMP_MS = 1000;  // the clock moving more than this between two frames is a jump, not time passing
 constexpr uint32_t FIND_MS = 3000;            // "find it": blink white this long
 constexpr uint32_t FIND_BLINK_MS = 500;       // twice a second
 constexpr uint32_t SHOW_MS = 10000;
