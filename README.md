@@ -6,8 +6,8 @@ clear printed tube, with a lit star on top. The wands react to how they are
 held, run in step with each other over radio, and can be watched and steered
 from a small parent's remote.
 
-Everything is in this repository: the firmware, the wiring, the printed parts
-and the design documents.
+Everything is in this repository: the firmware, the wiring, the printed
+parts, the [bill of materials](docs/bom.md) and the design documents.
 
 <p align="center">
   <img src="docs/img/wand.png" alt="The shaft and star of a wand, as drawn" height="440">
@@ -132,19 +132,19 @@ Per wand:
 
 | Part | Notes |
 |---|---|
-| LilyGO T-Energy (ESP32-WROVER) | Holder for one 18650 cell, charger, 5 V boost, power switch and micro-USB on the board. |
-| 8×32 WS2812B flexible LED panel | 256 LEDs. Rolled along its length: 8 LEDs around the tube, 32 along it. |
-| Adafruit NeoPixel Jewel, RGBW (2859) | 7 LEDs under the star. |
-| MPU-6050 module | Accelerometer and gyroscope. |
-| 16 mm metal push button | Momentary, two solder pins. |
-| 18650 cell, flat top | One in the wand, one spare. |
-| JST-SM 3-pin cable | Cut in two: one half plugs into the panel's input, the other into its output. |
+| [LilyGO T-Energy (ESP32-WROVER)](https://www.tinytronics.nl/en/development-boards/microcontroller-boards/with-wi-fi/lilygo-ttgo-t-energy-esp32-wrover-with-18650-battery-holder) | Holder for one 18650 cell, charger, 5 V boost, power switch and micro-USB on the board. |
+| [8×32 WS2812B flexible LED panel](https://www.tinytronics.nl/en/lighting/matrix/ws2812b-digitale-5050-rgb-led-matrix-32x8-flexible) | 256 LEDs. Rolled along its length: 8 LEDs around the tube, 32 along it. |
+| [Adafruit NeoPixel Jewel, RGBW (2859)](https://www.digikey.be/en/products/detail/adafruit-industries-llc/2859/5878436) | 7 LEDs under the star. |
+| [MPU-6050 module](https://www.tinytronics.nl/en/sensors/acceleration-rotation/mpu-6050-accelerometer-and-gyroscope-3-axis-module-3.3v-5v) | Accelerometer and gyroscope. |
+| [16 mm metal push button](https://www.tinytronics.nl/en/switches/manual-switches/push-buttons-and-switches/metal-push-button-16x15mm-reset) | Momentary, two solder pins. |
+| [18650 cell, flat top](https://www.tinytronics.nl/en/power/batteries/18650/molicel-18650-li-ion-battery-3500mah-10a-inr18650-m35a) | One in the wand, one spare. |
+| [JST-SM 3-pin cable](https://www.tinytronics.nl/en/lighting/led-strips/accessories/jst-sm-3p-compatible-extension-cable-30cm) | Cut in two: one half plugs into the panel's input, the other into its output. |
 
 The remote is a ready-made WeMos ESP8266 board with an 18650 holder, a
 0.96 inch OLED and a 5-way joystick. Nothing is soldered on it.
 
-The full order list with shops and prices is in [docs/bom.md](docs/bom.md):
-about €200 for three wands.
+**[Bill of materials: docs/bom.md](docs/bom.md)** has the full order list
+with shops, quantities and prices: about €200 for three wands.
 
 ## Wiring
 
@@ -301,7 +301,7 @@ order, the power cap, battery limits, motion thresholds) are together in
 |---|---|
 | `firmware/` | The firmware for the wands and the remote, with its tests. |
 | `cad/` | The models, the scripts that write them, pictures, and the print files in `cad/print/`. |
-| `docs/bom.md` | The order list. |
+| [`docs/bom.md`](docs/bom.md) | The bill of materials: what was ordered, where, and for how much. |
 | `docs/*.html` | Wiring and soldering pages. |
 | `docs/superpowers/specs/` | The design documents: what was decided, why, and what was measured on the way. |
 | `docs/superpowers/plans/` | The build plans that came out of the designs. |
