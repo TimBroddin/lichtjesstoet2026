@@ -6,6 +6,7 @@
 #include "config.h"
 #include "effects/effect.h"
 #include "remote_model.h"
+#include "remote_ring.h"
 
 void setUp() {}
 void tearDown() {}
@@ -802,6 +803,95 @@ void test_the_view_says_what_was_sent_for_two_seconds() {
   TEST_ASSERT_EQUAL_STRING("", v.sent);
 }
 
+// ---- the lights around the knob ----
+static Rgb ring[RING_LIGHTS];
+// A view with `n` wands that are heard and well, in palette colours 0, 1, 2, ...
+static RemoteView wandsOnRing(uint8_t n) {
+  RemoteView w = RemoteView();
+  w.wandCount = n;
+  for (uint8_t i = 0; i < n; i++) {
+    w.wands[i].colour = i;
+    w.wands[i].pct = 90;
+  }
+  return w;
+}
+static void assertLight(Rgb want, uint8_t i) {
+  TEST_ASSERT_EQUAL_UINT8_MESSAGE(want.r, ring[i].r, "red");
+  TEST_ASSERT_EQUAL_UINT8_MESSAGE(want.g, ring[i].g, "green");
+  TEST_ASSERT_EQUAL_UINT8_MESSAGE(want.b, ring[i].b, "blue");
+}
+static const Rgb OFF = {0, 0, 0};
+static const Rgb RED = {RING_LEVEL, 0, 0};
+static const Rgb WHITE = {RING_LEVEL, RING_LEVEL, RING_LEVEL};
+
+void test_three_wands_get_four_lights_each_in_their_colour() {
+  remoteRing(wandsOnRing(3), 0, ring);
+  for (uint8_t i = 0; i < RING_LIGHTS; i++) assertLight(dim(paletteColour(i / 4), RING_LEVEL), i);
+}
+
+void test_six_wands_get_two_lights_each() {
+  remoteRing(wandsOnRing(6), 0, ring);
+  for (uint8_t i = 0; i < RING_LIGHTS; i++) assertLight(dim(paletteColour(i / 2), RING_LEVEL), i);
+}
+
+void test_five_wands_leave_the_last_lights_dark() {
+  remoteRing(wandsOnRing(5), 0, ring);
+  assertLight(dim(paletteColour(4), RING_LEVEL), 9);
+  assertLight(OFF, 10);
+  assertLight(OFF, 11);
+}
+
+void test_a_lost_wands_share_blinks_red() {
+  RemoteView w = wandsOnRing(3);
+  w.wands[1].lost = true;
+  remoteRing(w, 0, ring);
+  for (uint8_t i = 4; i < 8; i++) assertLight(RED, i);
+  assertLight(dim(paletteColour(0), RING_LEVEL), 3);  // her sisters are untouched
+  assertLight(dim(paletteColour(2), RING_LEVEL), 8);
+  remoteRing(w, RING_BLINK_MS, ring);
+  for (uint8_t i = 4; i < 8; i++) assertLight(OFF, i);
+  remoteRing(w, 2 * RING_BLINK_MS, ring);
+  assertLight(RED, 4);
+}
+
+void test_a_low_cell_makes_the_first_light_of_the_share_red() {
+  RemoteView w = wandsOnRing(3);
+  w.wands[2].low = true;
+  remoteRing(w, 700, ring);
+  assertLight(RED, 8);
+  for (uint8_t i = 9; i < 12; i++) assertLight(dim(paletteColour(2), RING_LEVEL), i);
+}
+
+void test_no_wand_one_white_light_goes_round() {
+  remoteRing(wandsOnRing(0), 0, ring);
+  assertLight(WHITE, 0);
+  for (uint8_t i = 1; i < RING_LIGHTS; i++) assertLight(OFF, i);
+  remoteRing(wandsOnRing(0), RING_STEP_MS, ring);
+  assertLight(OFF, 0);
+  assertLight(WHITE, 1);
+  remoteRing(wandsOnRing(0), 12 * RING_STEP_MS, ring);
+  assertLight(WHITE, 0);
+}
+
+void test_all_white_for_a_moment_when_something_is_sent() {
+  RemoteView w = wandsOnRing(3);
+  w.justSent = true;
+  remoteRing(w, 0, ring);
+  for (uint8_t i = 0; i < RING_LIGHTS; i++) assertLight(WHITE, i);
+}
+
+void test_dim_is_half_and_dark_is_off() {
+  RemoteView w = wandsOnRing(3);
+  w.light = LIGHT_DIM;
+  remoteRing(w, 0, ring);
+  assertLight(dim(paletteColour(0), RING_LEVEL / 2), 0);
+  w.light = LIGHT_DARK;
+  w.justSent = true;  // not even then
+  w.wands[1].lost = true;
+  remoteRing(w, 0, ring);
+  for (uint8_t i = 0; i < RING_LIGHTS; i++) assertLight(OFF, i);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_home_says_in_words_what_each_wand_is_doing_in_letter_order);
@@ -845,5 +935,13 @@ int main() {
   RUN_TEST(test_the_view_of_a_wand);
   RUN_TEST(test_the_view_of_the_letter_screen);
   RUN_TEST(test_the_view_says_what_was_sent_for_two_seconds);
+  RUN_TEST(test_three_wands_get_four_lights_each_in_their_colour);
+  RUN_TEST(test_six_wands_get_two_lights_each);
+  RUN_TEST(test_five_wands_leave_the_last_lights_dark);
+  RUN_TEST(test_a_lost_wands_share_blinks_red);
+  RUN_TEST(test_a_low_cell_makes_the_first_light_of_the_share_red);
+  RUN_TEST(test_no_wand_one_white_light_goes_round);
+  RUN_TEST(test_all_white_for_a_moment_when_something_is_sent);
+  RUN_TEST(test_dim_is_half_and_dark_is_off);
   return UNITY_END();
 }
