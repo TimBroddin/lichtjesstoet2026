@@ -75,14 +75,45 @@ No light on a wand ever flashes faster than three times a second.
 
 ## The parent's remote
 
-A small board with a screen and a joystick. The wands never depend on it: with
-the remote off, lost or out of range they behave exactly as described above.
-Nothing the remote sends can switch a wand's button off.
+There are two, with the same menu. The wands never depend on either: with
+the remotes off, lost or out of range they behave exactly as described above.
+Nothing a remote sends can switch a wand's button off.
 
-<p align="center"><img src="docs/img/remote-case.png" alt="The remote's printed case, with the screen opening and the joystick cap" width="380"></p>
+**The main remote** is an M5Stack with a turning knob under a colour screen.
+
+<p align="center"><img src="docs/img/m5-remote-screens.png" alt="Drawings of the main remote's screens: a card per wand on the home screen, the menu, one wand's menu, and the ring of lights around the knob" width="640"></p>
+
+| Control | Does |
+|---|---|
+| Turn the knob | Moves the marker. On the letter screen: the next or previous letter. |
+| Press the knob | Chooses. On the home screen: opens the menu. |
+| Hold the knob | Home. |
+| Left button under the screen | Back one level. |
+| Middle button | Home. |
+| Right button | Chooses, like a press of the knob. |
+
+The home screen has a card per wand in the wand's own colour, with its effect,
+together or solo, and its cell as a number and a bar. Below 20 % the bar is
+red. A wand not heard for ten seconds turns grey and counts the seconds.
+
+The twelve lights around the knob are divided among the wands. Each wand's
+share shows its colour. A lost wand's share blinks red, and a low cell makes
+the first light of the share red. With no wand heard, one white light goes
+round. All lights flash white when something is sent.
+
+The screen dims after 30 seconds without a turn or a press. The red button on
+the side switches the M5Stack on with one press and off with two quick ones.
+
+**The backup remote** is a small WeMos board with a screen and a joystick. It
+shows the same things as five lines of text.
+
+<p align="center"><img src="docs/img/remote-case.png" alt="The backup remote's printed case, with the screen opening and the joystick cap" width="380"></p>
 
 **Up and down** move the marker, a **press** chooses, **left** goes back one
-level, and a **long press** goes straight to the home screen.
+level, and a **long press** goes straight to the home screen. Its small light
+gives one short flash every two seconds while every wand is heard, two flashes
+when the screen needs a look (a wand is lost, a cell is low, or no wand is
+heard), and stays on for a moment when something is sent.
 
 ```
 Home                      Menu                     Wand A
@@ -126,6 +157,13 @@ The light level and the automatic change are not saved in the wands. A wand
 that hears nothing from the remote for a minute returns to normal light by
 itself, so a remote that is switched off or lost never leaves a wand dark.
 
+**Two remotes at once.** Each remote repeats the light level and the automatic
+change once a second. When both are on, the one on which you last chose wins
+and the other takes its setting over. That only works while they hear each
+other. Keep the backup switched off until it is needed: a remote that is
+switched on later takes the light level and the automatic change from the
+wands, so nothing changes when it comes on.
+
 ## Parts
 
 Per wand:
@@ -140,8 +178,11 @@ Per wand:
 | [18650 cell, flat top](https://www.tinytronics.nl/en/power/batteries/18650/molicel-18650-li-ion-battery-3500mah-10a-inr18650-m35a) | One in the wand, one spare. |
 | [JST-SM 3-pin cable](https://www.tinytronics.nl/en/lighting/led-strips/accessories/jst-sm-3p-compatible-extension-cable-30cm) | Cut in two: one half plugs into the panel's input, the other into its output. |
 
-The remote is a ready-made WeMos ESP8266 board with an 18650 holder, a
-0.96 inch OLED and a 5-way joystick. Nothing is soldered on it.
+The main remote is an M5Stack Gray on the FACES base with the
+[encoder panel](https://docs.m5stack.com/en/faces/Faces_Encoder): a knob that
+turns and presses, with twelve colour lights around it. The backup remote is a
+ready-made WeMos ESP8266 board with an 18650 holder, a 0.96 inch OLED and a
+5-way joystick. Nothing is soldered on either.
 
 **[Bill of materials: docs/bom.md](docs/bom.md)** has the full order list
 with shops, quantities and prices: about €200 for three wands.
@@ -186,13 +227,23 @@ swapped on that one board, which it knows by its hardware address (the list is
 in [`firmware/src/hw/imu.cpp`](firmware/src/hw/imu.cpp)). A new wand should be
 wired as drawn.
 
-**The remote** needs no wiring. What the firmware uses on its board:
+**The remotes** need no wiring. What the firmware uses on the WeMos board:
 
 | On the board | Pin |
 |---|---|
 | OLED (SSD1306, address 0x3C) | SDA on GPIO 5, SCL on GPIO 4 |
 | Joystick up, down, left, press | GPIO 12, 13, 0, 14, low when pushed |
 | Joystick right | not connected on this board |
+| The small light | GPIO 16, lit when the pin is low |
+
+And on the M5Stack, where the screen and the three buttons are handled by the
+M5Unified library:
+
+| On the board | How it is reached |
+|---|---|
+| Encoder panel | Address 0x5E on the Core's own bus (SDA on GPIO 21, SCL on GPIO 22) |
+| The knob | Reading three bytes: how far it turned since the last read (signed, clockwise is positive), then 0 while it is pressed |
+| A light around the knob | Writing four bytes: its number 0 to 11 (0 is at 12 o'clock, clockwise), then red, green, blue |
 
 ## Printed parts
 
@@ -217,7 +268,7 @@ The shaft and the star are clear PETG, about 110 g per wand.
 | File | What is in it |
 |---|---|
 | [`cad/print/wand-x1c.3mf`](cad/print/wand-x1c.3mf) | Bambu Studio project for the X1 Carbon: plate 1 the clear shaft parts, plate 2 the fit tests with the sled, cap and nut, plate 3 the handle. |
-| [`cad/print/remote-case-x1c.3mf`](cad/print/remote-case-x1c.3mf) | The remote's case: plate 1 the tray and the lid, plate 2 four joystick caps with different socket widths. |
+| [`cad/print/remote-case-x1c.3mf`](cad/print/remote-case-x1c.3mf) | The backup remote's case: plate 1 the tray and the lid, plate 2 four joystick caps with different socket widths. |
 | `cad/print/*.3mf` | Each part as a file of its own. |
 
 The models are SolidCraft designs (`.sc`), and each is written by a script, so a dimension is changed in the script and the model is
@@ -225,7 +276,7 @@ built again:
 
 ```sh
 bun cad/build-wand.ts          # the shaft, star, handle and their part files
-bun cad/build-remote-case.ts   # the remote's case
+bun cad/build-remote-case.ts   # the backup remote's case
 bun cad/build-bambu.ts         # print/wand-x1c.3mf (needs Bambu Studio)
 bun cad/build-bambu.ts remote  # print/remote-case-x1c.3mf
 ```
@@ -243,7 +294,8 @@ firmware/
   src/hw/        the wand's hardware: LEDs, sensor, radio, cell, saved settings
   src/wand/      the wand
   src/bringup/   test patterns for a freshly wired wand
-  src/remote/    the remote
+  src/remote_m5/ the main remote (M5Stack)
+  src/remote/    the backup remote (WeMos)
   test/          tests for lib/core, run on the computer
 ```
 
@@ -255,7 +307,8 @@ cd firmware
 pio test -e native                                            # the tests
 pio run -e bringup -t upload --upload-port /dev/cu.usbserial-XXXX   # first, on a new wand
 pio run -e wand    -t upload --upload-port /dev/cu.usbserial-XXXX
-pio run -e remote  -t upload --upload-port /dev/cu.usbserial-XXXX
+pio run -e remote_m5 -t upload --upload-port /dev/cu.usbserial-XXXX   # the main remote
+pio run -e remote  -t upload --upload-port /dev/cu.usbserial-XXXX     # the backup remote
 ```
 
 Always give the port. With several boards plugged in, PlatformIO otherwise
@@ -270,8 +323,11 @@ second.
 
 **Testing without hands.** Both programs take keys on the serial line
 (115200 baud). The wand: `s` short press, `l` long press, `o` the three-second
-hold, `r` the wand being raised. The remote: `u`, `d`, `l`, `p` and `P` (long
-press). The wand prints its state once a second.
+hold, `r` the wand being raised. Both remotes: `u`, `d`, `l`, `p` and `P` (long
+press), and they print their screen as text every two seconds. The wand prints
+its state once a second. The main remote also prints at its start how many
+minutes its last run of ten minutes or more lasted, which is how its running
+time on the cell is measured.
 
 Settings that may need changing on another build (pins, panel layout, colour
 order, the power cap, battery limits, motion thresholds) are together in
@@ -289,11 +345,12 @@ order, the power cap, battery limits, motion thresholds) are together in
   heartbeat it hears.
 - A raised wand's pulse and the remote's commands are sent three times with an
   id, so a lost packet loses nothing and a repeat is shown once.
-- The remote repeats the light level and the automatic change once a second,
-  so a wand that is switched on later follows.
+- A remote repeats the light level and the automatic change once a second,
+  so a wand that is switched on later follows. A second remote that hears this
+  takes the setting over.
 - Every message starts with a marker and a version number. A device ignores
-  messages of another version, so all wands and the remote are flashed from
-  the same commit.
+  messages of another version, so wands and remotes that are to work together
+  are flashed with the same version of the messages.
 
 ## Where things are
 
@@ -306,6 +363,7 @@ order, the power cap, battery limits, motion thresholds) are together in
 | `docs/superpowers/specs/` | The design documents: what was decided, why, and what was measured on the way. |
 | `docs/superpowers/plans/` | The build plans that came out of the designs. |
 | `spikes/espnow/` | The first radio test between a wand's board and the remote's board. |
+| `spikes/m5stack/` | The test that identified the M5Stack and its knob panel. |
 
 The wands follow an earlier build from 2022, which ran WLED:
 [the light parade](https://broddin.be/the-light-parade/).

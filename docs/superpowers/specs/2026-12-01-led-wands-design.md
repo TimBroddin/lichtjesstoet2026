@@ -278,6 +278,12 @@ wand. Each step leaves three working wands. **(call)**
 Optional and built last. The wands never depend on it: with the remote off,
 out of range or never built, they behave exactly as described above.
 
+- **Since 9 December this is the backup remote.** The main remote is an
+  M5Stack with a knob; see `2026-12-09-m5stack-remote-design.md`, which also
+  has the rule for two remotes switched on at once. The backup has a small
+  status light on GPIO 16 (lit when low): one flash every two seconds when
+  every wand is heard, two when the screen needs a look, on for a moment when
+  something is sent.
 - **Hardware:** a board Tim already has: WeMos ESP8266 (ESP-WROOM-02) with an
   18650 holder, a 0.96 inch 128×64 monochrome OLED, a 5-way joystick, a power
   switch and micro-USB charging. Nothing to solder. Found on the board on
