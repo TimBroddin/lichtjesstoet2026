@@ -1,0 +1,122 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>M5Stack remote screens</title>
+<style>:root{--font-sans:system-ui,sans-serif;--foreground:#e8ecf3;--muted-foreground:#9aa6b8;--border:#2a3242;--card:#151a24;--secondary:#232b3a;--radius:8px} body{background:#0b0e14;margin:24px}</style>
+</head><body>
+<style>
+  .grid { display: flex; flex-wrap: wrap; gap: 20px 24px; }
+  figure { margin: 0; width: 320px; max-width: 100%; }
+  figcaption { font: 13px/1.4 var(--font-sans); color: var(--foreground); margin-top: 8px; }
+  figcaption b { font-weight: 600; }
+  figcaption span { color: var(--muted-foreground, var(--foreground)); opacity: .75; }
+
+  /* The device's own screen: 320 x 240, always dark. These colours are the device's, not the page's. */
+  .scr { width: 320px; height: 240px; background: #0b0e14; color: #e8ecf3; border-radius: 6px; position: relative;
+         overflow: hidden; font-family: var(--font-sans); box-shadow: 0 0 0 1px var(--border); }
+  .top { height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+         background: #151a24; font-size: 12px; color: #9aa6b8; }
+  .top b { color: #e8ecf3; font-weight: 600; font-size: 13px; }
+  .bat { display: inline-flex; align-items: center; gap: 5px; }
+  .cell { width: 22px; height: 10px; border: 1px solid #9aa6b8; border-radius: 2px; position: relative; }
+  .cell i { position: absolute; left: 1px; top: 1px; bottom: 1px; background: #9aa6b8; border-radius: 1px; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; display: flex; font-size: 12px; color: #9aa6b8;
+          background: #151a24; }
+  .hint div { flex: 1; text-align: center; line-height: 24px; }
+  .toast { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; line-height: 24px; text-align: center;
+           font-size: 13px; font-weight: 600; background: #ffd34d; color: #151a24; }
+
+  .card { height: 58px; margin: 5px 8px 0; background: #151a24; border-radius: 8px; display: flex; align-items: center;
+          padding: 0 10px; gap: 12px; }
+  .badge { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+           font-size: 22px; font-weight: 700; color: #0b0e14; flex: none; }
+  .what { flex: 1; min-width: 0; }
+  .what .e { font-size: 18px; font-weight: 600; line-height: 1.15; }
+  .what .m { font-size: 12px; color: #9aa6b8; }
+  .pct { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; width: 62px; }
+  .bar { height: 8px; border-radius: 4px; background: #2a3242; margin-top: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #5fd38a; }
+  .low .bar i { background: #ff5a4d; } .low .pct { color: #ff8a80; }
+  .lost { opacity: .95; } .lost .badge { background: #3a4252 !important; color: #9aa6b8; }
+  .lost .e { color: #ff8a80; }
+
+  .row { height: 30px; margin: 0 8px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
+         font-size: 15px; border-radius: 6px; }
+  .row .v { color: #9aa6b8; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .row.on { background: #e8ecf3; color: #0b0e14; font-weight: 600; }
+  .row.on .v { color: #3a4252; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .list { padding-top: 4px; }
+  .scrollbar { position: absolute; right: 2px; top: 32px; width: 3px; height: 180px; background: #1d2431; border-radius: 2px; }
+  .scrollbar i { position: absolute; left: 0; right: 0; top: 0; height: 135px; background: #5a667a; border-radius: 2px; }
+
+  .ringbox { width: 320px; height: 240px; display: flex; align-items: center; justify-content: center; position: relative;
+             background: var(--card); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); }
+  .knob { width: 92px; height: 92px; border-radius: 50%; background: var(--secondary); box-shadow: 0 0 0 1px var(--border); }
+  .led { position: absolute; width: 16px; height: 16px; border-radius: 50%; left: 50%; top: 50%; margin: -8px; }
+</style>
+
+<div class="grid">
+  <figure>
+    <div class="scr">
+      <div class="top"><b>3 wands</b><span>light normal · auto off</span><span class="bat"><span class="cell"><i style="width:75%"></i></span>75%</span></div>
+      <div class="card"><div class="badge" style="background:#00fbff">A</div><div class="what"><div class="e">snow</div><div class="m">together</div></div><div class="pct">92%<div class="bar"><i style="width:92%"></i></div></div></div>
+      <div class="card low"><div class="badge" style="background:#ff00bb">B</div><div class="what"><div class="e">snow</div><div class="m">together</div></div><div class="pct">17%<div class="bar"><i style="width:17%"></i></div></div></div>
+      <div class="card lost"><div class="badge">C</div><div class="what"><div class="e">lost 12 s</div><div class="m">was: fire, solo</div></div><div class="pct"></div></div>
+      <div class="hint"><div></div><div>press: menu</div><div></div></div>
+    </div>
+    <figcaption><b>Home.</b> <span>One card per wand in the wand's own colour. A low cell turns red; a lost wand goes grey and counts the seconds.</span></figcaption>
+  </figure>
+
+  <figure>
+    <div class="scr">
+      <div class="top"><b>Menu</b><span class="bat"><span class="cell"><i style="width:75%"></i></span>75%</span></div>
+      <div class="list">
+        <div class="row"><span>Effect</span><span class="v">snow</span></div>
+        <div class="row"><span>Everyone together</span></div>
+        <div class="row on"><span>Light</span><span class="v">dim</span></div>
+        <div class="row"><span>Show!</span></div>
+        <div class="row"><span>Auto change</span><span class="v">off</span></div>
+        <div class="row"><span>Wand A</span><span class="v"><i class="dot" style="background:#00fbff"></i></span></div>
+      </div>
+      <div class="scrollbar"><i></i></div>
+      <div class="toast">light: dim</div>
+    </div>
+    <figcaption><b>Menu.</b> <span>Turn the knob to move the bar, press to choose. What was sent shows in yellow for two seconds.</span></figcaption>
+  </figure>
+
+  <figure>
+    <div class="scr">
+      <div class="top"><b style="display:flex;align-items:center;gap:7px"><i class="dot" style="background:#00fbff"></i>Wand A</b><span>92%</span></div>
+      <div class="list">
+        <div class="row"><span>Effect</span><span class="v">snow</span></div>
+        <div class="row"><span>Together</span><span class="v">yes</span></div>
+        <div class="row on"><span>Colour</span><span class="v"><i class="dot" style="background:#00fbff"></i>turquoise</span></div>
+        <div class="row"><span>Star</span><span class="v">as effect</span></div>
+        <div class="row"><span>Find it</span></div>
+        <div class="row"><span>Name</span><span class="v">A</span></div>
+      </div>
+      <div class="hint"><div>back</div><div>home</div><div>choose</div></div>
+    </div>
+    <figcaption><b>One wand.</b> <span>The three buttons under the screen: back, home, choose. So the remote still works if the knob fails.</span></figcaption>
+  </figure>
+
+  <figure>
+    <div class="ringbox">
+      <div class="knob"></div>
+      <i class="led" style="transform:rotate(-75deg) translateY(-74px);background:#00fbff"></i>
+      <i class="led" style="transform:rotate(-45deg) translateY(-74px);background:#00fbff"></i>
+      <i class="led" style="transform:rotate(-15deg) translateY(-74px);background:#00fbff"></i>
+      <i class="led" style="transform:rotate(15deg) translateY(-74px);background:#00fbff"></i>
+      <i class="led" style="transform:rotate(45deg) translateY(-74px);background:#ff00bb"></i>
+      <i class="led" style="transform:rotate(75deg) translateY(-74px);background:#ff00bb"></i>
+      <i class="led" style="transform:rotate(105deg) translateY(-74px);background:#ff00bb"></i>
+      <i class="led" style="transform:rotate(135deg) translateY(-74px);background:#ff00bb"></i>
+      <i class="led" style="transform:rotate(165deg) translateY(-74px);background:#ff3b30"></i>
+      <i class="led" style="transform:rotate(195deg) translateY(-74px);background:#ff3b30;opacity:.3"></i>
+      <i class="led" style="transform:rotate(225deg) translateY(-74px);background:#ff3b30"></i>
+      <i class="led" style="transform:rotate(255deg) translateY(-74px);background:#ff3b30;opacity:.3"></i>
+    </div>
+    <figcaption><b>The lights around the knob.</b> <span>Each wand gets its share in its own colour, dimmed. A lost wand's share blinks red.</span></figcaption>
+  </figure>
+</div>
+
+</body></html>
