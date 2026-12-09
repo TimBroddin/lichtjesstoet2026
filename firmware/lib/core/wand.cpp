@@ -14,6 +14,7 @@ static Settings checked(const Settings& saved, const uint8_t mac[6]) {
     s.colourChosen = false;
   }
   if (s.name < 'A' || s.name > 'Z') s.name = 0;
+  if (s.star >= STAR_CHOICES) s.star = STAR_AS_EFFECT;
   return s;
 }
 
@@ -46,6 +47,7 @@ void Wand::renderEffect(const EffectInput& in, uint32_t nowMs, WandOutputs& out)
   const Rgb glow = dim(ownColour(), 128);
   out.star.fill({glow.r, glow.g, glow.b, 0});
   EFFECTS[settings_.effect]->render(in, out.frame, out.star);
+  for (Rgbw& l : out.star.led) l = starInColour(l, settings_.star);
   if (!fading_) return;
   const uint32_t elapsed = nowMs - fadeStartMs_;
   if (elapsed >= FADE_MS) {
@@ -59,6 +61,7 @@ void Wand::renderEffect(const EffectInput& in, uint32_t nowMs, WandOutputs& out)
   } else {
     out.fadeStar.fill({glow.r, glow.g, glow.b, 0});
     EFFECTS[fadeFrom_]->render(in, out.fadeFrame, out.fadeStar);
+    for (Rgbw& l : out.fadeStar.led) l = starInColour(l, settings_.star);
   }
 }
 
@@ -130,6 +133,12 @@ void Wand::onCommand(const Command& c, uint32_t nowMs, bool dark) {
     case Cmd::SetName:
       if (c.arg < 'A' || c.arg > 'Z') return;
       settings_.name = (char)c.arg;
+      changed_ = true;
+      sync_.tellNow();
+      return;
+    case Cmd::SetStar:
+      if (c.arg >= STAR_CHOICES) return;
+      settings_.star = c.arg;
       changed_ = true;
       sync_.tellNow();
       return;
@@ -300,7 +309,8 @@ void Wand::tick(const WandInputs& in, WandOutputs& out) {
                    settings_.colourIndex,
                    light_,
                    settings_.name,
-                   autoMinutes_};
+                   autoMinutes_,
+                   settings_.star};
   }
   if (pulseLeft_ && (int32_t)(now - pulseNextMs_) >= 0) {
     Message& m = out.tx[out.txCount++];

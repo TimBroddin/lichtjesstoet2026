@@ -40,4 +40,24 @@ static const uint8_t PALETTE_HUES[PALETTE_SIZE] = {0, 20, 42, 85, 128, 160, 192,
 
 Rgb paletteColour(uint8_t index) { return hsv(PALETTE_HUES[index % PALETTE_SIZE], 255, 255); }
 
+static const char* const PALETTE_NAMES[PALETTE_SIZE] = {"red", "orange", "yellow", "green", "turquoise", "blue", "purple", "pink"};
+const char* paletteName(uint8_t index) { return PALETTE_NAMES[index % PALETTE_SIZE]; }
+
+const char* starChoiceName(uint8_t star) {
+  if (star == STAR_WHITE) return "white";
+  if (star >= 1 && star <= PALETTE_SIZE) return paletteName((uint8_t)(star - 1));
+  return "as effect";
+}
+
+Rgbw starInColour(Rgbw drawn, uint8_t star) {
+  if (star == STAR_AS_EFFECT || star >= STAR_CHOICES) return drawn;
+  uint8_t most = drawn.r > drawn.g ? drawn.r : drawn.g;
+  if (drawn.b > most) most = drawn.b;
+  if (drawn.w > most) most = drawn.w;
+  const uint8_t level = (uint8_t)(89 + (uint16_t)most * 166 / 255);  // 35 % .. 100 %
+  if (star == STAR_WHITE) return {0, 0, 0, level};
+  const Rgb c = dim(paletteColour((uint8_t)(star - 1)), level);
+  return {c.r, c.g, c.b, 0};
+}
+
 uint8_t defaultColourIndex(const uint8_t mac[6]) { return (uint8_t)((mac[3] + mac[4] + mac[5]) % PALETTE_SIZE); }

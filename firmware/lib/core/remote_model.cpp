@@ -13,7 +13,7 @@ static const char* const LIGHT_NAMES[3] = {"normal", "dim", "dark"};
 static const uint8_t AUTO_STEPS[4] = {0, 1, 2, 5};
 
 static const uint8_t MENU_FIXED = 5;  // Effect, Everyone together, Light, Show!, Auto change; then the wands
-static const uint8_t WAND_ITEMS = 5;  // Effect, Together, Colour, Find it, Name
+static const uint8_t WAND_ITEMS = 6;  // Effect, Together, Colour, Star, Find it, Name
 
 // Named wands first, by letter; then by address.
 static bool comesBefore(const Heartbeat& a, const uint8_t* aMac, const Heartbeat& b, const uint8_t* bMac) {
@@ -218,10 +218,17 @@ void RemoteModel::press(uint32_t nowMs) {
         case 2: {
           const uint8_t next = (uint8_t)((wand->hb.colourIndex + 1) % PALETTE_SIZE);
           send(Cmd::SetColour, next, wand->mac, nowMs);
-          say(nowMs, "wand %s: colour %u", name, (unsigned)(next + 1));
+          say(nowMs, "wand %s: %s", name, paletteName(next));
           return;
         }
-        case 3:
+        case 3: {
+          const uint8_t next = (uint8_t)((wand->hb.star + 1) % STAR_CHOICES);
+          send(Cmd::SetStar, next, wand->mac, nowMs);
+          if (next == STAR_AS_EFFECT) say(nowMs, "wand %s: star as effect", name);
+          else say(nowMs, "wand %s: %s star", name, starChoiceName(next));
+          return;
+        }
+        case 4:
           send(Cmd::Find, 0, wand->mac, nowMs);
           say(nowMs, "wand %s is blinking", name);
           return;
@@ -340,14 +347,21 @@ void RemoteModel::screen(uint32_t nowMs, char lines[REMOTE_LINES][REMOTE_LINE]) 
         snprintf(lines[1], n, "that wand is gone");
         break;
       }
-      const char* marks[WAND_ITEMS];
-      for (uint8_t i = 0; i < WAND_ITEMS; i++) marks[i] = i == wandCursor_ ? "> " : "   ";
-      snprintf(lines[0], n, "%sEffect: %s", marks[0], effectName(wand->hb.effect));
-      snprintf(lines[1], n, "%sTogether: %s", marks[1], wand->hb.solo ? "no" : "yes");
-      snprintf(lines[2], n, "%sColour: %u of %u", marks[2], (unsigned)(wand->hb.colourIndex % PALETTE_SIZE + 1), (unsigned)PALETTE_SIZE);
-      snprintf(lines[3], n, "%sFind it", marks[3]);
-      if (wand->hb.name) snprintf(lines[4], n, "%sName: %c", marks[4], wand->hb.name);
-      else snprintf(lines[4], n, "%sName: none (%s)", marks[4], name);
+      const uint8_t first = firstShown(wandCursor_, WAND_ITEMS);
+      for (uint8_t line = 0; line < REMOTE_LINES && first + line < WAND_ITEMS; line++) {
+        const uint8_t item = (uint8_t)(first + line);
+        const char* mark = item == wandCursor_ ? "> " : "   ";
+        switch (item) {
+          case 0: snprintf(lines[line], n, "%sEffect: %s", mark, effectName(wand->hb.effect)); break;
+          case 1: snprintf(lines[line], n, "%sTogether: %s", mark, wand->hb.solo ? "no" : "yes"); break;
+          case 2: snprintf(lines[line], n, "%sColour: %s", mark, paletteName(wand->hb.colourIndex)); break;
+          case 3: snprintf(lines[line], n, "%sStar: %s", mark, starChoiceName(wand->hb.star)); break;
+          case 4: snprintf(lines[line], n, "%sFind it", mark); break;
+          default:
+            if (wand->hb.name) snprintf(lines[line], n, "%sName: %c", mark, wand->hb.name);
+            else snprintf(lines[line], n, "%sName: none (%s)", mark, name);
+        }
+      }
       break;
     }
 

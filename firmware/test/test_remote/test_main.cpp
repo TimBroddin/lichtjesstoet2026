@@ -20,8 +20,8 @@ static Message sent[32];
 static int sentCount;
 
 static Heartbeat hb(char name, uint8_t effect, bool solo, uint8_t pct, uint8_t light = LIGHT_NORMAL, uint8_t autoMinutes = 0,
-                    uint8_t colour = 0) {
-  return {solo, 0, effect, 0, pct, colour, light, name, autoMinutes};
+                    uint8_t colour = 0, uint8_t star = STAR_AS_EFFECT) {
+  return {solo, 0, effect, 0, pct, colour, light, name, autoMinutes, star};
 }
 // Everything the remote broadcasts from `from` to `to`, a loop pass every 10 ms.
 static void run(RemoteModel& r, uint32_t from, uint32_t to) {
@@ -149,7 +149,7 @@ void test_left_goes_back_one_level_and_a_long_press_goes_home() {
   TEST_ASSERT_TRUE(r.onHome());
   keys(r, 400, "l");  // left at home does nothing
   TEST_ASSERT_TRUE(r.onHome());
-  keys(r, 500, "pdddddpddddp");  // menu, wand A, its name picker
+  keys(r, 500, "pdddddpdddddp");  // menu, wand A, its name picker
   TEST_ASSERT_FALSE(r.onHome());
   keys(r, 600, "P");
   TEST_ASSERT_TRUE(r.onHome());
@@ -346,9 +346,46 @@ void test_a_wands_own_screen() {
   r.screen(100, lines);
   TEST_ASSERT_EQUAL_STRING("> Effect: fire", lines[0]);
   TEST_ASSERT_EQUAL_STRING("   Together: no", lines[1]);
-  TEST_ASSERT_EQUAL_STRING("   Colour: 3 of 8", lines[2]);
+  TEST_ASSERT_EQUAL_STRING("   Colour: yellow", lines[2]);
+  TEST_ASSERT_EQUAL_STRING("   Star: as effect", lines[3]);
+  TEST_ASSERT_EQUAL_STRING("   Find it", lines[4]);
+  // Six lines on a screen of five: it moves along with the marker.
+  keys(r, 100, "ddddd");
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("   Together: no", lines[0]);
   TEST_ASSERT_EQUAL_STRING("   Find it", lines[3]);
-  TEST_ASSERT_EQUAL_STRING("   Name: C", lines[4]);
+  TEST_ASSERT_EQUAL_STRING("> Name: C", lines[4]);
+  keys(r, 100, "d");  // and round to the top
+  r.screen(100, lines);
+  TEST_ASSERT_EQUAL_STRING("> Effect: fire", lines[0]);
+}
+
+void test_the_stars_colour_for_one_wand() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  sentCount = 0;
+  keys(r, 100, "dddp");  // Star: from "as effect" to the first colour
+  run(r, 100, 300);
+  TEST_ASSERT_EQUAL_INT(REPEATS, commands(Cmd::SetStar));
+  TEST_ASSERT_EQUAL_UINT8(1, lastCommand()->arg);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(W1, lastCommand()->target, 6);
+  r.screen(300, lines);
+  TEST_ASSERT_EQUAL_STRING("wand C: red star", lines[4]);
+  // The screen follows what the wand says.
+  r.onHeartbeat(W1, hb('C', 1, true, 75, LIGHT_NORMAL, 0, 2, 1), 400);
+  r.screen(3000, lines);
+  TEST_ASSERT_EQUAL_STRING("> Star: red", lines[2]);
+  // After white comes "as effect" again.
+  r.onHeartbeat(W1, hb('C', 1, true, 75, LIGHT_NORMAL, 0, 2, STAR_WHITE), 3000);
+  r.screen(3000, lines);
+  TEST_ASSERT_EQUAL_STRING("> Star: white", lines[2]);
+  sentCount = 0;
+  keys(r, 3000, "p");
+  run(r, 3000, 3200);
+  TEST_ASSERT_EQUAL_UINT8(STAR_AS_EFFECT, lastCommand()->arg);
+  r.screen(3200, lines);
+  TEST_ASSERT_EQUAL_STRING("wand C: star as effect", lines[4]);
 }
 
 void test_an_effect_for_one_wand_goes_to_that_wand_only() {
@@ -386,11 +423,13 @@ void test_together_colour_and_find_for_one_wand() {
   run(r, 3000, 3200);
   TEST_ASSERT_EQUAL_UINT8(1, lastCommand()->arg);  // and now it asks for solo
 
-  keys(r, 4000, "dp");  // Colour: from 3 of 8 to the next
+  keys(r, 4000, "dp");  // Colour: from yellow to the next
   run(r, 4000, 4200);
   TEST_ASSERT_TRUE(lastCommand()->cmd == Cmd::SetColour);
   TEST_ASSERT_EQUAL_UINT8(3, lastCommand()->arg);
-  keys(r, 5000, "dp");  // Find it
+  r.screen(4200, lines);
+  TEST_ASSERT_EQUAL_STRING("wand C: green", lines[4]);
+  keys(r, 5000, "ddp");  // Find it
   run(r, 5000, 5200);
   TEST_ASSERT_TRUE(lastCommand()->cmd == Cmd::Find);
   TEST_ASSERT_EQUAL_UINT8_ARRAY(W1, lastCommand()->target, 6);
@@ -413,7 +452,7 @@ void test_naming_a_wand() {
   three(r, 0);
   openWandC(r, 100);
   sentCount = 0;
-  keys(r, 100, "ddddp");  // Name
+  keys(r, 100, "dddddp");  // Name
   r.screen(100, lines);
   TEST_ASSERT_EQUAL_STRING("Letter for wand C:", lines[0]);
   TEST_ASSERT_NOT_NULL(strstr(lines[2], "<  C  >"));  // starts at the letter it has
@@ -438,7 +477,7 @@ void test_naming_a_wand() {
   r.onHeartbeat(W1, hb('A', 1, true, 75, LIGHT_NORMAL, 0, 2), 1000);
   r.screen(4000, lines);
   TEST_ASSERT_EQUAL_STRING("> Name: A", lines[4]);
-  TEST_ASSERT_EQUAL_STRING("   Effect: fire", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("   Together: no", lines[0]);
   // Back in the menu the marker is on this wand, though it moved up the list
   // (it now comes before the other A, by address).
   keys(r, 4000, "lp");
@@ -450,10 +489,10 @@ void test_a_wand_without_a_name_gets_its_first_letter() {
   RemoteModel r;
   r.onHeartbeat(W1, hb(0, 0, false, 100), 0);
   sentCount = 0;
-  keys(r, 100, "pdddddp");
+  keys(r, 100, "pdddddpddddd");
   r.screen(100, lines);
-  TEST_ASSERT_EQUAL_STRING("   Name: none (48)", lines[4]);
-  keys(r, 100, "ddddpp");  // the picker starts at A
+  TEST_ASSERT_EQUAL_STRING("> Name: none (48)", lines[4]);
+  keys(r, 100, "pp");  // the picker starts at A
   run(r, 100, 300);
   TEST_ASSERT_EQUAL_UINT8('A', lastCommand()->arg);
 }
@@ -519,6 +558,7 @@ int main() {
   RUN_TEST(test_a_wands_own_screen);
   RUN_TEST(test_an_effect_for_one_wand_goes_to_that_wand_only);
   RUN_TEST(test_together_colour_and_find_for_one_wand);
+  RUN_TEST(test_the_stars_colour_for_one_wand);
   RUN_TEST(test_the_colour_after_the_last_is_the_first);
   RUN_TEST(test_naming_a_wand);
   RUN_TEST(test_a_wand_without_a_name_gets_its_first_letter);

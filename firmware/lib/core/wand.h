@@ -17,6 +17,7 @@ struct Settings {
   uint8_t colourIndex;
   bool colourChosen;  // false: the colour comes from the hardware address
   char name;          // the letter the parent gave it from the remote, 'A'..'Z', or 0
+  uint8_t star;       // the star's colour, chosen on the remote: STAR_AS_EFFECT, a palette colour + 1, or STAR_WHITE
 };
 
 struct Received {

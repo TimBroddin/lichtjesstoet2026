@@ -191,11 +191,14 @@ averages its last few readings before reporting.
 
 ## Round 2: the remote and the radio
 
-### Radio messages, version 2
+### Radio messages, version 2 (and 3)
 
 The version number in every message goes from 1 to 2. Old and new do not
 mix: a device ignores the other version. All four devices are flashed in
 one sitting.
+
+Version 3 (9 December, the same day): the star's colour, below. The
+heartbeat gains the star's colour and there is one more command, Set star.
 
 **Heartbeat** (from each wand, twice a second) gains:
 
@@ -238,6 +241,7 @@ today):
 | Set solo (on/off) | That wand leaves or rejoins. |
 | Set colour (number) | Takes that colour of the palette of eight and saves it. |
 | Set name (letter) | Saves the letter. |
+| Set star (0 to 9) | Saves the star's colour: 0 as the effect, 1 to 8 a palette colour, 9 white. |
 | Find | Blinks its whole panel and star white twice a second for 3 s, then carries on. Seen even when the light is set to dark (at the dim level). Asked again while it blinks, it blinks on in the same rhythm for 3 s more, never faster. |
 | Show | Starts the show (below). |
 
@@ -287,10 +291,10 @@ screen. After 30 s without a key the remote returns to the home screen.
 Home                      Menu                    Wand A
 A snow   together 92%     > Effect: snow          > Effect: snow
 B snow   together 88%       Everyone together       Together: yes
-C fire   solo     75%       Light: normal           Colour: 3 of 8
-                            Show!                    Find it
-press: menu                 Auto change: off        Name: A
-                            Wand A
+C fire   solo     75%       Light: normal           Colour: yellow
+                            Show!                    Star: as effect
+press: menu                 Auto change: off        Find it
+                            Wand A                   Name: A
                             Wand B
                             Wand C
 ```
@@ -311,10 +315,24 @@ Press opens the menu. With no wand heard: "no wand heard yet".
 - *Show!* sends Show to all.
 - One line per wand opens that wand's own menu.
 
-**A wand's menu.** *Effect* opens the same list and sends it to that wand
-only (which makes it solo). *Together* toggles. *Colour* steps to the next
-of the eight. *Find it* makes it blink. *Name* opens a letter picker: up
+**A wand's menu.** Six lines; the list scrolls like the menu. *Effect*
+opens the same list and sends it to that wand only (which makes it solo).
+*Together* toggles. *Colour* steps to the next of the eight, shown by name
+(red, orange, yellow, green, turquoise, blue, purple, pink). *Star* steps
+through "as effect", the eight colours and white (see below). *Find it*
+makes it blink. *Name* opens a letter picker: up
 and down step through A to Z, press saves, left leaves it unchanged.
+
+**The star's colour** (asked for by Tim on 9 December, with round 2 on
+the wands). By default the star is what each effect makes of it ("as
+effect"). The parent can give a wand's star a colour of its own: one of
+the palette's eight, or white (the star's white LED). The star then has
+that colour in every effect. It keeps the effect's brightness, so a
+firework still bursts and snow still twinkles, but it never goes below
+about a third of full, so a star with a colour of its own is always lit.
+The choice is saved on the wand and told back in the heartbeat at once.
+It is set from the remote only; the wand's button is unchanged. Find, the
+signs, the show and the empty-cell blink still take the star over.
 
 After any choice that sends something, the bottom line says what was sent
 for two seconds, for example "snow: all wands". The marked line stays in

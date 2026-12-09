@@ -5,10 +5,10 @@
 
 #include "colour.h"
 
-// Version 2 since 9 December 2026 (names, automatic change, the State message,
-// new commands). A device ignores every message of another version, so wands
-// and remote are always flashed together.
-constexpr uint8_t PROTOCOL_VERSION = 2;
+// Version 2: names, automatic change, the State message, new commands.
+// Version 3, 9 December 2026: the star's colour. A device ignores every
+// message of another version, so wands and remote are always flashed together.
+constexpr uint8_t PROTOCOL_VERSION = 3;
 constexpr size_t MESSAGE_MAX = 20;  // the longest encoded message, in bytes
 
 enum class MsgType : uint8_t { Heartbeat = 1, Pulse = 2, Command = 3, State = 4 };
@@ -24,6 +24,7 @@ struct Heartbeat {
   uint8_t light;         // LIGHT_NORMAL, LIGHT_DIM or LIGHT_DARK, as told by the remote
   char name;             // the letter the parent gave this wand, 'A'..'Z', or 0 for none
   uint8_t autoMinutes;   // automatic change of effect, as told by the remote; 0 is off
+  uint8_t star;          // the star's colour: STAR_AS_EFFECT, 1 .. 8 a palette colour, STAR_WHITE
 };
 
 // A raise of the wand. Sent REPEATS times with the same id.
@@ -51,6 +52,7 @@ enum class Cmd : uint8_t {
   SetName = 5,    // arg: 'A'..'Z'
   Find = 6,       // blink white for three seconds
   Show = 7,       // the ten-second show
+  SetStar = 8,    // arg: the star's colour, 0 .. STAR_CHOICES - 1
 };
 
 // From the remote. Sent REPEATS times with the same id.

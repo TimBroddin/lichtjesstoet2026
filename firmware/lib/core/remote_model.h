@@ -7,10 +7,10 @@
 //   Home                       Menu                   A wand
 //   A snow   together  92%     > Effect: snow         > Effect: snow
 //   B snow   together  88%       Everyone together      Together: yes
-//   C fire   solo      75%       Light: normal          Colour: 3 of 8
-//                                Show!                  Find it
-//   press: menu                  Auto change: off       Name: A
-//                                Wand A ...
+//   C fire   solo      75%       Light: normal          Colour: yellow
+//                                Show!                  Star: as effect
+//   press: menu                  Auto change: off       Find it
+//                                Wand A ...             Name: A
 #pragma once
 #include <cstddef>
 #include <cstdint>

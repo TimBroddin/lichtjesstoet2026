@@ -4,7 +4,7 @@
 
 // Every message starts with "LW", the version and the type.
 static const size_t HEADER = 4;
-static const size_t HEARTBEAT_LEN = HEADER + 13, PULSE_LEN = HEADER + 5, COMMAND_LEN = HEADER + 10, STATE_LEN = HEADER + 2;
+static const size_t HEARTBEAT_LEN = HEADER + 14, PULSE_LEN = HEADER + 5, COMMAND_LEN = HEADER + 10, STATE_LEN = HEADER + 2;
 
 bool validAutoMinutes(uint8_t m) { return m == 0 || m == 1 || m == 2 || m == 5; }
 
@@ -30,6 +30,7 @@ size_t encodeMessage(const Message& m, uint8_t* out) {
       p[10] = h.light;
       p[11] = (uint8_t)h.name;
       p[12] = h.autoMinutes;
+      p[13] = h.star;
       return HEARTBEAT_LEN;
     }
     case MsgType::Pulse:
@@ -70,6 +71,7 @@ bool decodeMessage(const uint8_t* data, size_t len, Message& out) {
       h.light = p[10];
       h.name = p[11] >= 'A' && p[11] <= 'Z' ? (char)p[11] : 0;
       h.autoMinutes = validAutoMinutes(p[12]) ? p[12] : 0;
+      h.star = p[13] < STAR_CHOICES ? p[13] : STAR_AS_EFFECT;
       out.type = MsgType::Heartbeat;
       return true;
     }
@@ -81,7 +83,7 @@ bool decodeMessage(const uint8_t* data, size_t len, Message& out) {
       return true;
     case (uint8_t)MsgType::Command:
       if (len != COMMAND_LEN) return false;
-      if (p[8] < 1 || p[8] > 7) return false;
+      if (p[8] < 1 || p[8] > 8) return false;
       out.command.id = (uint16_t)(p[0] | p[1] << 8);
       memcpy(out.command.target, p + 2, 6);
       out.command.cmd = (Cmd)p[8];

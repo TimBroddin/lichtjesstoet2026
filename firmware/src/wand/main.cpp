@@ -161,8 +161,8 @@ void loop() {
   frames++;
   if (now - lastReportMs >= 1000) {
     const Settings s = wand->settings();
-    Serial.printf("%c  %s  %s  colour %u  wands %u  light %u  auto %u  battery %s  cap %u  level %u  up %.2f move %.2f twist %.0f  %lu fps\n",
-                  s.name ? s.name : '-', EFFECTS[s.effect]->name, s.solo ? "solo" : "together", s.colourIndex, wand->wandCount(now), wand->light(), wand->autoMinutes(),
+    Serial.printf("%c  %s  %s  colour %u  star %u  wands %u  light %u  auto %u  battery %s  cap %u  level %u  up %.2f move %.2f twist %.0f  %lu fps\n",
+                  s.name ? s.name : '-', EFFECTS[s.effect]->name, s.solo ? "solo" : "together", s.colourIndex, s.star, wand->wandCount(now), wand->light(), wand->autoMinutes(),
                   levelName(wand->batteryLevel()), lastCap, out.brightness, motion.up, motion.movement, motion.twist, (unsigned long)frames);
     frames = 0;
     lastReportMs = now;

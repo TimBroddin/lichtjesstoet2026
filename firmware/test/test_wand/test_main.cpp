@@ -705,6 +705,118 @@ void test_a_colour_or_name_from_the_remote_is_told_back_at_once() {
   TEST_ASSERT_EQUAL_CHAR('K', lastHeartbeat().name);
 }
 
+// ---- the star's colour ----
+
+static bool starIs(Rgb c, int within = 2) {
+  for (const Rgbw& l : out.star.led)
+    if (abs(l.r - c.r) > within || abs(l.g - c.g) > within || abs(l.b - c.b) > within || l.w != 0) return false;
+  return true;
+}
+
+void test_a_star_colour_from_the_remote_is_shown_saved_and_told() {
+  Wand w({0, false, 0, true}, MAC);  // a red wand on the rainbow: the star glows red at half
+  uint32_t now = 0;
+  step(w, now, false, 1100);
+  TEST_ASSERT_TRUE(starIs({128, 0, 0}));
+  fresh();
+  const Received r = commandFrom(1, MAC, Cmd::SetStar, 6);  // blue
+  frame(w, now, false, -1, &r, 1);
+  TEST_ASSERT_EQUAL_UINT8(6, w.settings().star);
+  TEST_ASSERT_TRUE(sawChange);
+  now += 16;
+  frame(w, now, false);
+  TEST_ASSERT_EQUAL_UINT8(6, lastHeartbeat().star);  // at once, so the remote's screen is right
+  // Blue, at the brightness the effect gave its star (half: about two thirds after the floor).
+  const Rgb blue = paletteColour(5);
+  TEST_ASSERT_TRUE(starIs(dim(blue, 172), 4));
+  TEST_ASSERT_EQUAL_UINT8(0, w.settings().colourIndex);  // the wand's own colour is not touched
+
+  // Back to the effect's own star.
+  const Received back = commandFrom(2, MAC, Cmd::SetStar, STAR_AS_EFFECT);
+  now += 16;
+  frame(w, now, false, -1, &back, 1);
+  TEST_ASSERT_TRUE(starIs({128, 0, 0}));
+}
+
+void test_a_star_colour_that_is_no_choice_is_ignored() {
+  Wand w({0, false, 0, true}, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 700);
+  fresh();
+  Received r = commandFrom(1, MAC, Cmd::SetStar, STAR_WHITE);
+  frame(w, now, false, -1, &r, 1);
+  r = commandFrom(2, MAC, Cmd::SetStar, STAR_CHOICES);
+  now += 16;
+  frame(w, now, false, -1, &r, 1);
+  TEST_ASSERT_EQUAL_UINT8(STAR_WHITE, w.settings().star);
+  for (const Rgbw& l : out.star.led) TEST_ASSERT_TRUE(l.r == 0 && l.g == 0 && l.b == 0 && l.w > 80);
+}
+
+void test_a_saved_star_colour_is_there_at_switch_on() {
+  Settings saved = {9, false, 0, true};  // fireworks: its star is dark between the rockets
+  saved.star = 4;                        // green
+  Wand w(saved, MAC);
+  uint32_t now = 0;
+  int greens = 0, frames = 0;
+  uint8_t least = 255, most = 0;
+  step(w, now, false, 700);
+  for (uint32_t end = now + 8000; now < end; now += 16) {
+    frame(w, now, false);
+    frames++;
+    bool green = true;
+    for (const Rgbw& l : out.star.led) {
+      if (l.r > 1 || l.b != 0 || l.w != 0 || l.g < 80) green = false;
+      if (l.g < least) least = l.g;
+      if (l.g > most) most = l.g;
+    }
+    greens += green;
+  }
+  TEST_ASSERT_EQUAL_INT(frames, greens);  // always her colour, never out
+  TEST_ASSERT_TRUE(most == 255 && least < 100);  // and it still bursts with the rockets
+  // A saved value that is no choice is as the effect.
+  saved.star = 77;
+  Wand odd(saved, MAC);
+  TEST_ASSERT_EQUAL_UINT8(STAR_AS_EFFECT, odd.settings().star);
+}
+
+void test_the_star_keeps_its_colour_while_one_effect_fades_into_the_next() {
+  Settings saved = {0, false, 0, true};  // a red wand
+  saved.star = 4;                        // with a green star
+  Wand w(saved, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 1000);
+  step(w, now, true, 100);  // a short press: the next effect
+  int fading = 0;
+  for (uint32_t end = now + 500; now < end; now += 16) {
+    frame(w, now, false);
+    if (out.fadeMix == 255) continue;
+    fading++;
+    for (const Rgbw& l : out.fadeStar.led) TEST_ASSERT_TRUE(l.r <= 1 && l.b == 0 && l.w == 0 && l.g > 80);
+    for (const Rgbw& l : out.star.led) TEST_ASSERT_TRUE(l.r <= 1 && l.b == 0 && l.w == 0 && l.g > 80);
+  }
+  TEST_ASSERT_TRUE(fading > 10);
+}
+
+void test_a_chosen_star_colour_does_not_hide_find_or_an_empty_cell() {
+  Settings saved = {0, false, 0, true};
+  saved.star = 4;
+  Wand w(saved, MAC);
+  uint32_t now = 0;
+  step(w, now, false, 1000);
+  const Received r = commandFrom(1, MAC, Cmd::Find);
+  frame(w, now, false, -1, &r, 1);
+  bool white = false;
+  for (uint32_t end = now + 600; now < end; now += 16) {
+    frame(w, now, false);
+    if (out.star.led[0].w == 255 && out.star.led[0].g == 0) white = true;
+  }
+  TEST_ASSERT_TRUE(white);
+  // An empty cell: the star is dark but for the red blink.
+  step(w, now, false, 4000);
+  step(w, now, false, 6000, 3000);
+  for (const Rgbw& l : out.star.led) TEST_ASSERT_EQUAL_UINT8(0, l.g);
+}
+
 // ---- find and show ----
 
 void test_find_blinks_the_whole_wand_white_twice_a_second_for_three_seconds() {
@@ -1081,6 +1193,11 @@ int main() {
   RUN_TEST(test_a_wand_that_joins_late_does_not_undo_the_effect_the_group_is_on);
   RUN_TEST(test_choosing_the_effect_that_is_already_running_changes_nothing);
   RUN_TEST(test_an_effect_from_the_remote_that_one_wand_missed_reaches_it_through_its_sister);
+  RUN_TEST(test_a_star_colour_from_the_remote_is_shown_saved_and_told);
+  RUN_TEST(test_a_star_colour_that_is_no_choice_is_ignored);
+  RUN_TEST(test_a_saved_star_colour_is_there_at_switch_on);
+  RUN_TEST(test_the_star_keeps_its_colour_while_one_effect_fades_into_the_next);
+  RUN_TEST(test_a_chosen_star_colour_does_not_hide_find_or_an_empty_cell);
   RUN_TEST(test_find_blinks_the_whole_wand_white_twice_a_second_for_three_seconds);
   RUN_TEST(test_find_is_seen_even_when_the_light_is_set_to_dark);
   RUN_TEST(test_find_pressed_again_keeps_blinking_in_step);

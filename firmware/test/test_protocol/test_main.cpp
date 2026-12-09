@@ -13,7 +13,7 @@ static uint8_t buf[MESSAGE_MAX];
 void test_heartbeat_round_trip() {
   Message m = {};
   m.type = MsgType::Heartbeat;
-  m.heartbeat = {true, 0x12345678, 3, 0xABCD, 87, 5, LIGHT_DIM, 'K', 2};
+  m.heartbeat = {true, 0x12345678, 3, 0xABCD, 87, 5, LIGHT_DIM, 'K', 2, STAR_WHITE};
   const size_t n = encodeMessage(m, buf);
   TEST_ASSERT_TRUE(n <= MESSAGE_MAX);
   Message d = {};
@@ -28,6 +28,17 @@ void test_heartbeat_round_trip() {
   TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, d.heartbeat.light);
   TEST_ASSERT_EQUAL_CHAR('K', d.heartbeat.name);
   TEST_ASSERT_EQUAL_UINT8(2, d.heartbeat.autoMinutes);
+  TEST_ASSERT_EQUAL_UINT8(STAR_WHITE, d.heartbeat.star);
+}
+
+void test_a_heartbeat_star_that_is_no_choice_is_as_the_effect() {
+  Message m = {};
+  m.type = MsgType::Heartbeat;
+  m.heartbeat = {false, 1, 0, 0, 100, 0, 0, 0, 0, STAR_CHOICES};
+  const size_t n = encodeMessage(m, buf);
+  Message d = {};
+  TEST_ASSERT_TRUE(decodeMessage(buf, n, d));
+  TEST_ASSERT_EQUAL_UINT8(STAR_AS_EFFECT, d.heartbeat.star);
 }
 
 void test_a_heartbeat_name_that_is_not_a_letter_is_no_name() {
@@ -55,7 +66,7 @@ void test_pulse_round_trip() {
 }
 
 void test_command_round_trip() {
-  for (Cmd cmd : {Cmd::SetEffect, Cmd::Together, Cmd::SetSolo, Cmd::SetColour, Cmd::SetName, Cmd::Find, Cmd::Show}) {
+  for (Cmd cmd : {Cmd::SetEffect, Cmd::Together, Cmd::SetSolo, Cmd::SetColour, Cmd::SetName, Cmd::Find, Cmd::Show, Cmd::SetStar}) {
     Message m = {};
     m.type = MsgType::Command;
     m.command = {77, {1, 2, 3, 4, 5, 6}, cmd, 9};
@@ -122,9 +133,9 @@ void test_stray_traffic_is_ignored() {
   TEST_ASSERT_FALSE(decodeMessage(spike, sizeof spike, d));
 }
 
-// A wand or remote still on the firmware of before 9 December.
+// A wand or remote still on an earlier firmware.
 void test_the_old_version_is_ignored() {
-  TEST_ASSERT_EQUAL_UINT8(2, PROTOCOL_VERSION);
+  TEST_ASSERT_EQUAL_UINT8(3, PROTOCOL_VERSION);
   const uint8_t oldHeartbeat[15] = {'L', 'W', 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 100, 0, 0};
   const uint8_t oldCommand[14] = {'L', 'W', 1, 3, 1, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 1, 0};
   Message d = {};
@@ -136,8 +147,10 @@ void test_the_old_version_is_ignored() {
   m.heartbeat = {false, 1000, 3, 1, 80, 0, 0, 'A', 0};
   const size_t n = encodeMessage(m, buf);
   TEST_ASSERT_TRUE(decodeMessage(buf, n, d));
-  buf[2] = 1;
-  TEST_ASSERT_FALSE(decodeMessage(buf, n, d));
+  for (uint8_t old : {1, 2}) {
+    buf[2] = old;
+    TEST_ASSERT_FALSE(decodeMessage(buf, n, d));
+  }
 }
 
 void test_a_command_with_an_unknown_number_is_ignored() {
@@ -146,7 +159,7 @@ void test_a_command_with_an_unknown_number_is_ignored() {
   m.command = {1, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, Cmd::Find, 0};
   const size_t n = encodeMessage(m, buf);
   Message d = {};
-  for (uint8_t bad : {0, 8, 200}) {
+  for (uint8_t bad : {0, 9, 200}) {
     buf[12] = bad;
     TEST_ASSERT_FALSE(decodeMessage(buf, n, d));
   }
@@ -156,6 +169,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_heartbeat_round_trip);
   RUN_TEST(test_a_heartbeat_name_that_is_not_a_letter_is_no_name);
+  RUN_TEST(test_a_heartbeat_star_that_is_no_choice_is_as_the_effect);
   RUN_TEST(test_pulse_round_trip);
   RUN_TEST(test_command_round_trip);
   RUN_TEST(test_state_round_trip);
