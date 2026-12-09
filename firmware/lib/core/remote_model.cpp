@@ -56,6 +56,14 @@ void RemoteModel::onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32
   }
 }
 
+void RemoteModel::onState(const StateMsg& s, uint32_t nowMs) {
+  if (s.light > LIGHT_DARK || !validAutoMinutes(s.autoMinutes)) return;
+  if (choseHere_ && nowMs - choseHereMs_ < REMOTE_OWN_CHOICE_MS) return;
+  light_ = s.light;
+  autoMinutes_ = s.autoMinutes;
+  parentChose_ = true;  // from now on the wands' heartbeats do not change them
+}
+
 const RemoteModel::Row* RemoteModel::chosen() const {
   for (uint8_t i = 0; i < count_; i++)
     if (sameAddress(rows_[i].mac, chosenMac_)) return &rows_[i];
@@ -175,6 +183,8 @@ void RemoteModel::press(uint32_t nowMs) {
         case 2:
           light_ = (uint8_t)((light_ + 1) % 3);
           parentChose_ = true;
+          choseHere_ = true;
+          choseHereMs_ = nowMs;
           stateSentOnce_ = false;  // goes out at once
           say(nowMs, "light: %s", LIGHT_NAMES[light_]);
           return;
@@ -188,6 +198,8 @@ void RemoteModel::press(uint32_t nowMs) {
             if (AUTO_STEPS[i] == autoMinutes_) step = i;
           autoMinutes_ = AUTO_STEPS[(step + 1) % 4];
           parentChose_ = true;
+          choseHere_ = true;
+          choseHereMs_ = nowMs;
           stateSentOnce_ = false;
           if (autoMinutes_) say(nowMs, "new effect every %u min", (unsigned)autoMinutes_);
           else say(nowMs, "auto change off");

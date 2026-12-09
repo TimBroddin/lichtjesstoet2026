@@ -23,6 +23,7 @@ constexpr uint32_t REMOTE_STATE_MS = 1000;     // how often the State goes out
 constexpr uint32_t REMOTE_IDLE_MS = 30000;     // no key this long: back to the home screen
 constexpr uint32_t REMOTE_FEEDBACK_MS = 2000;  // how long the bottom line says what was sent
 constexpr uint8_t REMOTE_LOW_PERCENT = 20;     // below this the percentage blinks
+constexpr uint32_t REMOTE_OWN_CHOICE_MS = 3000;  // a choice made here stands this long against another remote
 constexpr uint32_t REMOTE_LAMP_PERIOD_MS = 2000;  // the status light repeats this often
 constexpr uint32_t REMOTE_LAMP_FLASH_MS = 60;     // how long one flash lasts
 constexpr uint32_t REMOTE_LAMP_SECOND_MS = 250;   // when the second flash starts
@@ -35,6 +36,13 @@ enum class RemoteKey { Up, Down, Left, Press, LongPress };
 class RemoteModel {
  public:
   void onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32_t nowMs);
+  // The State of another remote (the main one and the backup can both be
+  // on). The remote on which the parent last chose wins: this one takes the
+  // other's light setting and automatic change over and repeats them, and
+  // what the wands say no longer changes them. For REMOTE_OWN_CHOICE_MS after
+  // a choice made here, the other remote is not listened to: its old message
+  // may still be on its way.
+  void onState(const StateMsg& s, uint32_t nowMs);
   void key(RemoteKey k, uint32_t nowMs);
   // Call every pass of the loop: goes home after REMOTE_IDLE_MS without a key.
   void tick(uint32_t nowMs);
@@ -93,7 +101,9 @@ class RemoteModel {
   // first wand it hears, so that it does not undo what was set.
   uint8_t light_ = LIGHT_NORMAL;
   uint8_t autoMinutes_ = 0;
-  bool parentChose_ = false;  // the parent has set light or automatic change on this remote since it started
+  bool parentChose_ = false;  // light or automatic change were chosen: on this remote, or on another one it heard
+  bool choseHere_ = false;    // ... on this remote, at choseHereMs_
+  uint32_t choseHereMs_ = 0;
   bool stateSentOnce_ = false;
   uint32_t stateSentMs_ = 0;
 

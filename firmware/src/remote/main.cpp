@@ -33,17 +33,17 @@ static Button up, down, left, press;
 // and the callback runs between loop passes, so no lock is needed.
 struct Heard {
   uint8_t from[6];
-  Heartbeat hb;
+  Message msg;  // a wand's heartbeat, or the State of the other remote
 };
 static Heard inbox[8];
 static volatile uint8_t inboxCount = 0;
 
 static void onReceive(uint8_t* mac, uint8_t* data, uint8_t len) {
   Message m;
-  if (!decodeMessage(data, len, m) || m.type != MsgType::Heartbeat) return;
+  if (!decodeMessage(data, len, m) || (m.type != MsgType::Heartbeat && m.type != MsgType::State)) return;
   if (inboxCount >= 8) return;
   memcpy(inbox[inboxCount].from, mac, 6);
-  inbox[inboxCount].hb = m.heartbeat;
+  inbox[inboxCount].msg = m;
   inboxCount = inboxCount + 1;
 }
 
@@ -107,7 +107,10 @@ void loop() {
   memcpy(heard, inbox, sizeof heard);
   inboxCount = 0;
   interrupts();
-  for (uint8_t i = 0; i < n; i++) model.onHeartbeat(heard[i].from, heard[i].hb, now);
+  for (uint8_t i = 0; i < n; i++) {
+    if (heard[i].msg.type == MsgType::Heartbeat) model.onHeartbeat(heard[i].from, heard[i].msg.heartbeat, now);
+    if (heard[i].msg.type == MsgType::State) model.onState(heard[i].msg.state, now);
+  }
   model.tick(now);
 
   if (up.update(digitalRead(PIN_UP) == LOW, now) == ButtonEvent::Short) model.key(RemoteKey::Up, now);

@@ -595,6 +595,57 @@ void test_the_light_stays_on_a_moment_when_something_is_sent() {
   TEST_ASSERT_FALSE(r.lamp(6500));
 }
 
+// ---- two remotes ----
+void test_a_remote_takes_over_what_another_remote_says() {
+  RemoteModel r;
+  three(r, 0);
+  sentCount = 0;
+  r.onState({LIGHT_DIM, 2}, 1000);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, r.light());
+  TEST_ASSERT_EQUAL_UINT8(2, r.autoMinutes());
+  run(r, 1000, 2500);
+  TEST_ASSERT_NOT_NULL(lastState());
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, lastState()->light);
+  TEST_ASSERT_EQUAL_UINT8(2, lastState()->autoMinutes);
+}
+
+void test_what_another_remote_said_is_not_undone_by_a_wand() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_DARK, 5), 0);  // nothing chosen here: it follows the wand
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DARK, r.light());
+  r.onState({LIGHT_NORMAL, 0}, 1000);
+  r.onHeartbeat(W1, hb('A', 0, false, 90, LIGHT_DARK, 5), 1500);  // the wand missed that State
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, r.light());
+  TEST_ASSERT_EQUAL_UINT8(0, r.autoMinutes());
+  sentCount = 0;
+  run(r, 1500, 3000);
+  TEST_ASSERT_NOT_NULL(lastState());  // and it says so to the wands
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, lastState()->light);
+}
+
+void test_a_choice_on_this_remote_stands_for_three_seconds() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 1000, "pddp");  // menu, Light: dim
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, r.light());
+  r.onState({LIGHT_NORMAL, 0}, 2000);  // the other remote's old message, still on its way
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_DIM, r.light());
+  r.onState({LIGHT_NORMAL, 0}, 1000 + REMOTE_OWN_CHOICE_MS);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, r.light());
+}
+
+void test_a_state_that_makes_no_sense_is_ignored() {
+  RemoteModel r;
+  three(r, 0);
+  r.onState({7, 0}, 1000);
+  r.onState({LIGHT_DIM, 9}, 1000);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, r.light());
+  TEST_ASSERT_EQUAL_UINT8(0, r.autoMinutes());
+  sentCount = 0;
+  run(r, 1000, 2500);
+  TEST_ASSERT_NULL(lastState());  // and it still counts as nothing chosen
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_home_says_in_words_what_each_wand_is_doing_in_letter_order);
@@ -628,5 +679,9 @@ int main() {
   RUN_TEST(test_the_light_flashes_twice_when_a_wands_cell_is_low);
   RUN_TEST(test_the_light_flashes_twice_while_no_wand_is_heard);
   RUN_TEST(test_the_light_stays_on_a_moment_when_something_is_sent);
+  RUN_TEST(test_a_remote_takes_over_what_another_remote_says);
+  RUN_TEST(test_what_another_remote_said_is_not_undone_by_a_wand);
+  RUN_TEST(test_a_choice_on_this_remote_stands_for_three_seconds);
+  RUN_TEST(test_a_state_that_makes_no_sense_is_ignored);
   return UNITY_END();
 }

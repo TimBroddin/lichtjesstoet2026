@@ -121,8 +121,10 @@ void loop() {
 
   Received heard[8];
   const uint8_t n = radioTake(heard, 8);
-  for (uint8_t i = 0; i < n; i++)
+  for (uint8_t i = 0; i < n; i++) {
     if (heard[i].msg.type == MsgType::Heartbeat) model.onHeartbeat(heard[i].from, heard[i].msg.heartbeat, now);
+    if (heard[i].msg.type == MsgType::State) model.onState(heard[i].msg.state, now);  // the other remote
+  }
   model.tick(now);
 
   // The knob. A panel that stops answering is tried again once a second.
