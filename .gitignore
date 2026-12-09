@@ -2,3 +2,5 @@
 .DS_Store
 cad/.*.json
 cad/print/.*.json
+cad/.~*.lock
+.worktrees/
