@@ -23,6 +23,10 @@ constexpr uint32_t REMOTE_STATE_MS = 1000;     // how often the State goes out
 constexpr uint32_t REMOTE_IDLE_MS = 30000;     // no key this long: back to the home screen
 constexpr uint32_t REMOTE_FEEDBACK_MS = 2000;  // how long the bottom line says what was sent
 constexpr uint8_t REMOTE_LOW_PERCENT = 20;     // below this the percentage blinks
+constexpr uint32_t REMOTE_LAMP_PERIOD_MS = 2000;  // the status light repeats this often
+constexpr uint32_t REMOTE_LAMP_FLASH_MS = 60;     // how long one flash lasts
+constexpr uint32_t REMOTE_LAMP_SECOND_MS = 250;   // when the second flash starts
+constexpr uint32_t REMOTE_LAMP_SENT_MS = 300;     // how long it stays on when something is sent
 constexpr size_t REMOTE_LINE = 32;             // room for one line of the screen
 constexpr uint8_t REMOTE_LINES = 5;
 
@@ -40,6 +44,11 @@ class RemoteModel {
   // The five lines to show. On the home screen a wand's line has its columns
   // separated by tabs (who, effect, mode, percentage), for the board to place.
   void screen(uint32_t nowMs, char lines[REMOTE_LINES][REMOTE_LINE]) const;
+
+  // The status light. One short flash every two seconds: the remote is on and
+  // every wand is heard. Two flashes: look at the screen (a wand is lost, a
+  // cell is low, or no wand is heard). On for a moment: something was sent.
+  bool lamp(uint32_t nowMs) const;
 
   bool onHome() const { return screen_ == Screen::Home; }
   uint8_t wandCount() const { return count_; }

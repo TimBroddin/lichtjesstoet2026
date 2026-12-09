@@ -19,6 +19,10 @@
 // Found with spikes/espnow on 4 December.
 static const int PIN_OLED_SDA = 5, PIN_OLED_SCL = 4;
 static const int PIN_UP = 12, PIN_DOWN = 13, PIN_LEFT = 0, PIN_PRESS = 14;
+// The small light on the board, lit when the pin is low. What it says is in
+// RemoteModel::lamp.
+static const int PIN_LAMP = 16;
+static const int LAMP_ON = LOW, LAMP_OFF = HIGH;
 
 static uint8_t everyone[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 static SSD1306Wire display(0x3C, PIN_OLED_SDA, PIN_OLED_SCL);
@@ -73,6 +77,8 @@ static void draw(uint32_t now) {
 void setup() {
   Serial.begin(115200);
   for (int pin : {PIN_UP, PIN_DOWN, PIN_LEFT, PIN_PRESS}) pinMode(pin, INPUT_PULLUP);
+  pinMode(PIN_LAMP, OUTPUT);
+  digitalWrite(PIN_LAMP, LAMP_OFF);
 
   display.init();
   display.flipScreenVertically();
@@ -128,6 +134,8 @@ void loop() {
     const size_t len = encodeMessage(m, bytes);
     esp_now_send(everyone, bytes, len);
   }
+
+  digitalWrite(PIN_LAMP, model.lamp(now) ? LAMP_ON : LAMP_OFF);
 
   if ((int32_t)(now - nextDraw) >= 0) {
     nextDraw = now + 100;

@@ -536,6 +536,65 @@ void test_more_wands_than_fit_do_no_harm() {
   }
 }
 
+// ---- the status light ----
+// How often the light comes on, and for how many milliseconds, from `from` up to `to`.
+static int flashes(const RemoteModel& r, uint32_t from, uint32_t to) {
+  int n = 0;
+  for (uint32_t t = from; t < to; t++) n += r.lamp(t) && !(t > from && r.lamp(t - 1));
+  return n;
+}
+static int litMs(const RemoteModel& r, uint32_t from, uint32_t to) {
+  int n = 0;
+  for (uint32_t t = from; t < to; t++) n += r.lamp(t);
+  return n;
+}
+
+void test_the_light_flashes_once_every_two_seconds_when_all_wands_are_heard() {
+  RemoteModel r;
+  three(r, 0);
+  TEST_ASSERT_EQUAL_INT(1, flashes(r, 2000, 4000));
+  TEST_ASSERT_EQUAL_INT(REMOTE_LAMP_FLASH_MS, litMs(r, 2000, 4000));
+  TEST_ASSERT_EQUAL_INT(1, flashes(r, 4000, 6000));
+}
+
+void test_the_light_flashes_twice_when_a_wand_is_lost() {
+  RemoteModel r;
+  three(r, 0);
+  TEST_ASSERT_EQUAL_INT(1, flashes(r, 8000, 10000));   // heard 8 to 10 s ago: not lost yet
+  r.onHeartbeat(W2, hb('A', 5, false, 92), 9000);
+  r.onHeartbeat(W3, hb('B', 5, false, 88), 9000);
+  TEST_ASSERT_EQUAL_INT(2, flashes(r, 12000, 14000));  // C is lost
+  TEST_ASSERT_EQUAL_INT(2 * REMOTE_LAMP_FLASH_MS, litMs(r, 12000, 14000));
+  r.onHeartbeat(W1, hb('C', 1, true, 75), 14000);      // and back
+  TEST_ASSERT_EQUAL_INT(1, flashes(r, 14000, 16000));
+}
+
+void test_the_light_flashes_twice_when_a_wands_cell_is_low() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb('A', 0, false, 20), 0);  // 20 is not low
+  TEST_ASSERT_EQUAL_INT(1, flashes(r, 2000, 4000));
+  r.onHeartbeat(W1, hb('A', 0, false, 19), 4000);
+  TEST_ASSERT_EQUAL_INT(2, flashes(r, 4000, 6000));
+}
+
+void test_the_light_flashes_twice_while_no_wand_is_heard() {
+  RemoteModel r;
+  TEST_ASSERT_EQUAL_INT(2, flashes(r, 0, 2000));
+}
+
+void test_the_light_stays_on_a_moment_when_something_is_sent() {
+  RemoteModel r;
+  three(r, 0);
+  sentCount = 0;
+  keys(r, 2500, "pdp");  // menu, Everyone together
+  run(r, 2500, 2600);
+  TEST_ASSERT_EQUAL_INT(3, commands(Cmd::Together));
+  TEST_ASSERT_EQUAL_INT(REMOTE_LAMP_SENT_MS, litMs(r, 2500, 2500 + REMOTE_LAMP_SENT_MS));
+  TEST_ASSERT_FALSE(r.lamp(2500 + REMOTE_LAMP_SENT_MS));
+  keys(r, 6500, "l");  // a key that sends nothing lights nothing
+  TEST_ASSERT_FALSE(r.lamp(6500));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_home_says_in_words_what_each_wand_is_doing_in_letter_order);
@@ -564,5 +623,10 @@ int main() {
   RUN_TEST(test_a_wand_without_a_name_gets_its_first_letter);
   RUN_TEST(test_keys_with_no_wand_do_no_harm);
   RUN_TEST(test_more_wands_than_fit_do_no_harm);
+  RUN_TEST(test_the_light_flashes_once_every_two_seconds_when_all_wands_are_heard);
+  RUN_TEST(test_the_light_flashes_twice_when_a_wand_is_lost);
+  RUN_TEST(test_the_light_flashes_twice_when_a_wands_cell_is_low);
+  RUN_TEST(test_the_light_flashes_twice_while_no_wand_is_heard);
+  RUN_TEST(test_the_light_stays_on_a_moment_when_something_is_sent);
   return UNITY_END();
 }

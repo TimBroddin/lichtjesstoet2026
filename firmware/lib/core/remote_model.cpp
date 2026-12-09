@@ -100,6 +100,16 @@ void RemoteModel::tick(uint32_t nowMs) {
   if (screen_ != Screen::Home && keySeen_ && nowMs - lastKeyMs_ >= REMOTE_IDLE_MS) screen_ = Screen::Home;
 }
 
+bool RemoteModel::lamp(uint32_t nowMs) const {
+  if (feedbackOn_ && nowMs - feedbackMs_ < REMOTE_LAMP_SENT_MS) return true;
+  const uint32_t phase = nowMs % REMOTE_LAMP_PERIOD_MS;
+  if (phase < REMOTE_LAMP_FLASH_MS) return true;
+  bool look = count_ == 0;
+  for (uint8_t i = 0; i < count_; i++)
+    look = look || nowMs - rows_[i].lastHeardMs >= REMOTE_LOST_MS || rows_[i].hb.batteryPct < REMOTE_LOW_PERCENT;
+  return look && phase >= REMOTE_LAMP_SECOND_MS && phase < REMOTE_LAMP_SECOND_MS + REMOTE_LAMP_FLASH_MS;
+}
+
 void RemoteModel::back() {
   switch (screen_) {
     case Screen::Home: break;
