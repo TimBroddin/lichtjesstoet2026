@@ -81,20 +81,50 @@ Nothing the remote sends can switch a wand's button off.
 
 <p align="center"><img src="docs/img/remote-case.png" alt="The remote's printed case, with the screen opening and the joystick cap" width="380"></p>
 
-The screen shows one line per wand: its name, effect, together or solo and
-the cell's level. A wand that has not been heard for ten seconds is shown as
-lost.
+**Up and down** move the marker, a **press** chooses, **left** goes back one
+level, and a **long press** goes straight to the home screen.
 
-| Joystick | What happens |
+```
+Home                      Menu                     Wand A
+A snow   together 92%     > Effect: snow           > Effect: snow
+B snow   together 88%       Everyone together        Together: yes
+C fire   solo     75%       Light: normal            Colour: green
+                            Show!                    Star: as effect
+press: menu                 Auto change: off         Find it
+                            Wand A                   Name: A
+                            Wand B
+                            Wand C
+```
+
+**Home** shows one line per wand: its letter, effect, together or solo, and
+the cell's level in percent. A wand that has not been heard for ten seconds is
+shown as lost.
+
+**The menu**, for all wands at once:
+
+| Line | What it does |
 |---|---|
-| Up, down | Move the marker over the rows: "ALL" first, then one row per wand. |
-| Press | The marked row goes to the next effect. |
-| Left | Steps the light of all wands: normal, dim, dark. |
-| Long press | Puts every wand back in "together". |
+| Effect | Opens the list of eleven and sends the chosen one to every wand. |
+| Everyone together | Puts every wand back in "together". |
+| Light | Normal, dim or dark. The buttons keep working on a dark wand. |
+| Show! | Ten seconds: a band of light runs from wand to wand, then all sparkle at once. |
+| Auto change | Off, or a new effect every 1, 2 or 5 minutes, on all wands at the same moment. |
+| Wand A, B, C | Opens that wand's own menu. |
 
-Wand names come from a table of hardware address and name in
-[`firmware/src/remote/names.h`](firmware/src/remote/names.h). A wand that is
-not in the table shows the end of its address.
+**A wand's menu:**
+
+| Line | What it does |
+|---|---|
+| Effect | Sends an effect to this wand only, which makes it solo. |
+| Together | Yes or no. |
+| Colour | The wand's own colour, one of eight. |
+| Star | The star's colour: as the effect lights it, one of the eight colours, or white. |
+| Find it | The wand blinks white for three seconds. |
+| Name | A letter from A to Z. It is stored in the wand. |
+
+The light level and the automatic change are not saved in the wands. A wand
+that hears nothing from the remote for a minute returns to normal light by
+itself, so a remote that is switched off or lost never leaves a wand dark.
 
 ## Parts
 
@@ -259,6 +289,8 @@ order, the power cap, battery limits, motion thresholds) are together in
   heartbeat it hears.
 - A raised wand's pulse and the remote's commands are sent three times with an
   id, so a lost packet loses nothing and a repeat is shown once.
+- The remote repeats the light level and the automatic change once a second,
+  so a wand that is switched on later follows.
 - Every message starts with a marker and a version number. A device ignores
   messages of another version, so all wands and the remote are flashed from
   the same commit.
