@@ -6,6 +6,7 @@
 // screen. Buttons under the screen: A back, B home, C choose.
 #include <Arduino.h>
 #include <M5Unified.h>
+#include <Preferences.h>
 #include <WiFi.h>
 
 #include "../hw/radio.h"
@@ -38,7 +39,7 @@ static bool panelRead(int& counts, bool& pressed) {
   uint8_t b[3] = {0, 1, 255};
   const bool ok = M5.In_I2C.start(PANEL, true, BUS_HZ) && M5.In_I2C.read(b, 3, true);
   M5.In_I2C.stop();
-  if (!ok) return false;
+  if (!ok || b[1] > 1) return false;  // byte 1 is 0 or 1; anything else is not the panel talking
   counts = (int8_t)b[0];
   pressed = b[1] == 0;
   return true;
@@ -67,6 +68,28 @@ static void ringShow(const Rgb ring[RING_LIGHTS]) {
 
 static void touched(uint32_t now) { lastTouchMs = now; }
 
+// ---- how long it ran ----
+// The board cannot tell its cell well enough to say how long it will last, so
+// it keeps the minutes it has been on. After a run of ten minutes or more that
+// number is kept as "the last run" and printed at the next start: run it empty
+// once, plug it in, and the serial line says how long the cell lasted.
+static Preferences store;
+static const uint32_t RUN_WORTH_KEEPING_MIN = 10;
+
+static uint32_t lastRunMinutes() {
+  store.begin("remote", false);
+  const uint32_t ended = store.getUInt("now", 0);
+  if (ended >= RUN_WORTH_KEEPING_MIN) store.putUInt("last", ended);
+  store.putUInt("now", 0);
+  return store.getUInt("last", 0);
+}
+
+static void keepRunMinutes(uint32_t now) {
+  static uint32_t kept = 0;
+  const uint32_t minutes = now / 60000;
+  if (minutes != kept) store.putUInt("now", kept = minutes);
+}
+
 void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;
@@ -79,8 +102,8 @@ void setup() {
   panelThere = M5.In_I2C.scanID(PANEL, BUS_HZ);
 
   const bool ok = radioBegin();
-  Serial.printf("\nRemote (M5Stack) %s, radio %s, knob panel %s\n", WiFi.macAddress().c_str(), ok ? "on" : "FAILED",
-                panelThere ? "found" : "NOT FOUND");
+  Serial.printf("\nRemote (M5Stack) %s, radio %s, knob panel %s, last run %u min\n", WiFi.macAddress().c_str(), ok ? "on" : "FAILED",
+                panelThere ? "found" : "NOT FOUND", (unsigned)lastRunMinutes());
 }
 
 void loop() {
@@ -94,6 +117,7 @@ void loop() {
     if (heard[i].msg.type == MsgType::State) model.onState(heard[i].msg.state, now);  // the other remote
   }
   model.tick(now);
+  keepRunMinutes(now);
 
   // The knob. A panel that stops answering is tried again once a second.
   static uint32_t nextPanelTry = 0;
