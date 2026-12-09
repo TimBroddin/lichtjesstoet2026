@@ -76,13 +76,10 @@ static void cell(int x, int y, int pct, Col colour) {
 
 // ---- the top line ----
 static void drawTop(const RemoteView& v, int ownCellPct) {
-  char left[REMOTE_LINE], middle[40] = "", right[8] = "";
+  char left[REMOTE_LINE], right[8] = "";
   if (v.screen == RemoteScreen::Home) {
     if (v.wandCount == 1) snprintf(left, sizeof left, "1 wand");
     else snprintf(left, sizeof left, "%u wands", (unsigned)v.wandCount);
-    static const char* const LIGHT[3] = {"normal", "dim", "dark"};
-    if (v.autoMinutes) snprintf(middle, sizeof middle, "light %s, auto %u min", LIGHT[v.light % 3], (unsigned)v.autoMinutes);
-    else snprintf(middle, sizeof middle, "light %s, auto off", LIGHT[v.light % 3]);
   } else {
     snprintf(left, sizeof left, "%s", v.title);
   }
@@ -91,7 +88,7 @@ static void drawTop(const RemoteView& v, int ownCellPct) {
   if (pct >= 0) snprintf(right, sizeof right, "%d%%", pct);
 
   Key k;
-  k.add(1).add(left).add(middle).add(right).add((uint32_t)v.titleColour).add(wandCell);
+  k.add(1).add(left).add(right).add((uint32_t)v.titleColour).add(wandCell);
   if (!changed(0, k)) return;
   strip.fillRect(0, 0, W, TOP_H, C_PANEL);
   int x = 10;
@@ -100,7 +97,6 @@ static void drawTop(const RemoteView& v, int ownCellPct) {
     x = 30;
   }
   text(left, x, TOP_H / 2 + 1, &fonts::DejaVu18, C_TEXT);
-  if (middle[0]) text(middle, 100, TOP_H / 2 + 1, &fonts::DejaVu12, C_MUTED);
   if (right[0]) text(right, W - 10, TOP_H / 2 + 1, &fonts::DejaVu12, C_MUTED, middle_right);
   if (!wandCell && pct >= 0) cell(W - 10 - strip.textWidth(right) - 30, TOP_H / 2 - 5, pct, C_MUTED);
   push(0, TOP_H);
@@ -108,8 +104,15 @@ static void drawTop(const RemoteView& v, int ownCellPct) {
 
 // ---- the bottom line ----
 static void drawBottom(const RemoteView& v) {
+  // On the home screen: the light setting and automatic change on the left.
+  char status[40] = "";
+  if (v.screen == RemoteScreen::Home) {
+    static const char* const LIGHT[3] = {"normal", "dim", "dark"};
+    if (v.autoMinutes) snprintf(status, sizeof status, "light %s, auto %u min", LIGHT[v.light % 3], (unsigned)v.autoMinutes);
+    else snprintf(status, sizeof status, "light %s, auto off", LIGHT[v.light % 3]);
+  }
   Key k;
-  k.add(2).add(v.sent).add((uint32_t)v.screen);
+  k.add(2).add(v.sent).add((uint32_t)v.screen).add(status);
   if (!changed(SLOTS - 1, k)) return;
   if (v.sent[0]) {
     strip.fillRect(0, 0, W, BOTTOM_H, C_YELLOW);
@@ -117,7 +120,8 @@ static void drawBottom(const RemoteView& v) {
   } else {
     strip.fillRect(0, 0, W, BOTTOM_H, C_PANEL);
     if (v.screen == RemoteScreen::Home) {
-      text("press: menu", W / 2, BOTTOM_H / 2 + 1, &fonts::DejaVu12, C_MUTED, middle_center);
+      text(status, 10, BOTTOM_H / 2 + 1, &fonts::DejaVu12, C_MUTED);
+      text("press: menu", W - 10, BOTTOM_H / 2 + 1, &fonts::DejaVu12, C_MUTED, middle_right);
     } else {
       // Over the three buttons.
       text("back", 65, BOTTOM_H / 2 + 1, &fonts::DejaVu12, C_MUTED, middle_center);
