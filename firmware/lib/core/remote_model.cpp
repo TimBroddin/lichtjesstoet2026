@@ -148,6 +148,10 @@ void RemoteModel::key(RemoteKey k, uint32_t nowMs) {
     press(nowMs);
     return;
   }
+  if (k == RemoteKey::ButtonA || k == RemoteKey::ButtonB || k == RemoteKey::ButtonC) {
+    button(k, nowMs);
+    return;
+  }
   const bool up = k == RemoteKey::Up;
   switch (screen_) {
     case Screen::Home: break;
@@ -155,6 +159,29 @@ void RemoteModel::key(RemoteKey k, uint32_t nowMs) {
     case Screen::Effects: move(effectCursor_, EFFECT_COUNT, up); break;
     case Screen::Wand: move(wandCursor_, WAND_ITEMS, up); break;
     case Screen::Name: letter_ = up ? (letter_ <= 'A' ? 'Z' : (char)(letter_ - 1)) : (letter_ >= 'Z' ? 'A' : (char)(letter_ + 1)); break;
+  }
+}
+
+void RemoteModel::button(RemoteKey k, uint32_t nowMs) {
+  if (screen_ != Screen::Home) {
+    if (k == RemoteKey::ButtonA) back();
+    else if (k == RemoteKey::ButtonB) screen_ = Screen::Home;
+    else press(nowMs);
+    return;
+  }
+  if (k == RemoteKey::ButtonA) {
+    send(Cmd::Together, 0, ALL, nowMs);
+    say(nowMs, "everyone together");
+  } else if (k == RemoteKey::ButtonB) {
+    send(Cmd::Show, 0, ALL, nowMs);
+    say(nowMs, "the show!");
+  } else {
+    const bool justStepped = steppedOnce_ && nowMs - steppedMs_ < REMOTE_NEXT_MS;
+    steppedTo_ = (uint8_t)(((justStepped ? steppedTo_ : groupEffect()) + 1) % EFFECT_COUNT);
+    steppedOnce_ = true;
+    steppedMs_ = nowMs;
+    send(Cmd::SetEffect, steppedTo_, ALL, nowMs);
+    say(nowMs, "%s: all wands", effectName(steppedTo_));
   }
 }
 

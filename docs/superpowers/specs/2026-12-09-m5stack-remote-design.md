@@ -168,6 +168,15 @@ instead of glowing and the ring gets dimmer, and it is measured again.
 | Button B | Home. |
 | Button C | Chooses, like a press of the knob. |
 
+Changed on 9 December, at Tim's request: on the home screen the three buttons
+are shortcuts, and the bottom line names them. A is "everyone together", B is
+"the show", C is "the next effect" for all wands. On every other screen they
+are back, home and choose as in the table. The home screen's top line now
+says "dim" or "dark" and the automatic change, only when they are set.
+Claude's calls: which button does what (the left button, which on this board
+can see false presses while the radio is on, gets the action that does least
+when it happens by itself), and that a button counts only after 40 ms down.
+
 Clockwise moves the marker down. Keys on the serial line (u, d, l, p, P) act
 as on the WeMos, and the screen's content is printed as text every two
 seconds, so the remote can be tested from the laptop.

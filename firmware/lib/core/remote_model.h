@@ -24,6 +24,7 @@ constexpr uint32_t REMOTE_IDLE_MS = 30000;     // no key this long: back to the 
 constexpr uint32_t REMOTE_FEEDBACK_MS = 2000;  // how long the bottom line says what was sent
 constexpr uint8_t REMOTE_LOW_PERCENT = 20;     // below this the percentage blinks
 constexpr uint32_t REMOTE_OWN_CHOICE_MS = 3000;  // a choice made here stands this long against another remote
+constexpr uint32_t REMOTE_NEXT_MS = 2000;      // a second "next effect" this soon steps on from the first
 constexpr uint32_t REMOTE_LAMP_PERIOD_MS = 2000;  // the status light repeats this often
 constexpr uint32_t REMOTE_LAMP_FLASH_MS = 60;     // how long one flash lasts
 constexpr uint32_t REMOTE_LAMP_SECOND_MS = 250;   // when the second flash starts
@@ -31,7 +32,10 @@ constexpr uint32_t REMOTE_LAMP_SENT_MS = 300;     // how long it stays on when s
 constexpr size_t REMOTE_LINE = 32;             // room for one line of the screen
 constexpr uint8_t REMOTE_LINES = 5;
 
-enum class RemoteKey { Up, Down, Left, Press, LongPress };
+// ButtonA, B and C are the three buttons under the M5Stack's screen, left to
+// right. On the home screen they are shortcuts: everyone together, the show,
+// the next effect for all wands. On every other screen: back, home, choose.
+enum class RemoteKey { Up, Down, Left, Press, LongPress, ButtonA, ButtonB, ButtonC };
 
 // The facts of what is on the screen, for a remote that draws its own way.
 enum class RemoteScreen : uint8_t { Home, Menu, Effects, Wand, Name };
@@ -116,6 +120,7 @@ class RemoteModel {
   void say(uint32_t nowMs, const char* format, ...);
   void move(uint8_t& cursor, uint8_t items, bool up);
   void press(uint32_t nowMs);
+  void button(RemoteKey k, uint32_t nowMs);  // ButtonA, B or C
   void back();
   const Row* chosen() const;       // the wand whose screen is open
   uint8_t groupEffect() const;     // what the wands that are together show
@@ -148,6 +153,11 @@ class RemoteModel {
   uint32_t choseHereMs_ = 0;
   bool stateSentOnce_ = false;
   uint32_t stateSentMs_ = 0;
+
+  // The last "next effect": the wands need a moment to say that they changed.
+  bool steppedOnce_ = false;
+  uint8_t steppedTo_ = 0;
+  uint32_t steppedMs_ = 0;
 
   uint16_t nextId_ = 1;
   Command pending_ = {};

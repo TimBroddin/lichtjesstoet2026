@@ -3,7 +3,8 @@
 // screen, the knob, the three buttons and the radio.
 //
 // Knob: turn moves the marker, a press chooses, holding goes to the home
-// screen. Buttons under the screen: A back, B home, C choose.
+// screen. Buttons under the screen, left to right: on the home screen
+// everyone together, the show, the next effect; elsewhere back, home, choose.
 #include <Arduino.h>
 #include <M5Unified.h>
 #include <Preferences.h>
@@ -67,6 +68,23 @@ static void ringShow(const Rgb ring[RING_LIGHTS]) {
 }
 
 static void touched(uint32_t now) { lastTouchMs = now; }
+
+// A button under the screen counts once it has been down for 40 ms. On the
+// home screen each one sends something to every wand, so a short false press
+// (this board's left button is known for them while the radio is on) must
+// not get through.
+static const uint32_t BUTTON_DOWN_MS = 40;
+struct HeldButton {
+  bool down = false, counted = false;
+  uint32_t since = 0;
+  bool update(bool pressed, uint32_t now) {
+    if (!pressed) return down = counted = false;
+    if (!down) down = true, since = now;
+    if (counted || now - since < BUTTON_DOWN_MS) return false;
+    return counted = true;
+  }
+};
+static HeldButton buttonA, buttonB, buttonC;
 
 // ---- how long it ran ----
 // The board cannot tell its cell well enough to say how long it will last, so
@@ -138,12 +156,12 @@ void loop() {
     }
   }
 
-  if (M5.BtnA.wasPressed()) touched(now), model.key(RemoteKey::Left, now);
-  if (M5.BtnB.wasPressed()) touched(now), model.key(RemoteKey::LongPress, now);
-  if (M5.BtnC.wasPressed()) touched(now), model.key(RemoteKey::Press, now);
+  if (buttonA.update(M5.BtnA.isPressed(), now)) touched(now), model.key(RemoteKey::ButtonA, now);
+  if (buttonB.update(M5.BtnB.isPressed(), now)) touched(now), model.key(RemoteKey::ButtonB, now);
+  if (buttonC.update(M5.BtnC.isPressed(), now)) touched(now), model.key(RemoteKey::ButtonC, now);
 
   // For testing from the laptop: u, d, l, p and P (long press) on the serial
-  // line act as the knob and buttons.
+  // line act as the knob, and a, b and c as the three buttons.
   while (Serial.available()) {
     const int c = Serial.read();
     touched(now);
@@ -152,6 +170,9 @@ void loop() {
     if (c == 'l') model.key(RemoteKey::Left, now);
     if (c == 'p') model.key(RemoteKey::Press, now);
     if (c == 'P') model.key(RemoteKey::LongPress, now);
+    if (c == 'a') model.key(RemoteKey::ButtonA, now);
+    if (c == 'b') model.key(RemoteKey::ButtonB, now);
+    if (c == 'c') model.key(RemoteKey::ButtonC, now);
   }
 
   Message m;

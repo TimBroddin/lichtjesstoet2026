@@ -1,5 +1,6 @@
 #include <unity.h>
 
+#include <cstdio>
 #include <cstring>
 #include <initializer_list>
 
@@ -892,6 +893,108 @@ void test_dim_is_half_and_dark_is_off() {
   for (uint8_t i = 0; i < RING_LIGHTS; i++) assertLight(OFF, i);
 }
 
+// ---- the three buttons of the M5Stack ----
+
+void test_on_home_the_left_button_puts_everyone_together() {
+  RemoteModel r;
+  three(r, 1000);
+  sentCount = 0;
+  r.key(RemoteKey::ButtonA, 1000);
+  run(r, 1000, 1500);
+  TEST_ASSERT_EQUAL(REPEATS, commands(Cmd::Together));
+  TEST_ASSERT_EQUAL_MEMORY(ALL, lastCommand()->target, 6);
+  RemoteView v;
+  r.view(1500, v);
+  TEST_ASSERT_EQUAL_STRING("everyone together", v.sent);
+  TEST_ASSERT_TRUE(r.onHome());
+}
+
+void test_on_home_the_middle_button_starts_the_show() {
+  RemoteModel r;
+  three(r, 1000);
+  sentCount = 0;
+  r.key(RemoteKey::ButtonB, 1000);
+  run(r, 1000, 1500);
+  TEST_ASSERT_EQUAL(REPEATS, commands(Cmd::Show));
+  TEST_ASSERT_EQUAL_MEMORY(ALL, lastCommand()->target, 6);
+  RemoteView v;
+  r.view(1500, v);
+  TEST_ASSERT_EQUAL_STRING("the show!", v.sent);
+  TEST_ASSERT_TRUE(r.onHome());
+}
+
+void test_on_home_the_right_button_sends_the_next_effect_to_all() {
+  RemoteModel r;
+  three(r, 1000);  // the wands that are together show snow, effect 5
+  sentCount = 0;
+  r.key(RemoteKey::ButtonC, 1000);
+  run(r, 1000, 1500);
+  TEST_ASSERT_EQUAL(REPEATS, commands(Cmd::SetEffect));
+  TEST_ASSERT_EQUAL(6, lastCommand()->arg);
+  TEST_ASSERT_EQUAL_MEMORY(ALL, lastCommand()->target, 6);
+  RemoteView v;
+  r.view(1500, v);
+  char expected[REMOTE_LINE];
+  snprintf(expected, sizeof expected, "%s: all wands", effectName(6));
+  TEST_ASSERT_EQUAL_STRING(expected, v.sent);
+  TEST_ASSERT_TRUE(r.onHome());
+}
+
+void test_the_effect_after_the_last_is_the_first() {
+  RemoteModel r;
+  r.onHeartbeat(W1, hb('A', (uint8_t)(EFFECT_COUNT - 1), false, 90), 1000);
+  sentCount = 0;
+  r.key(RemoteKey::ButtonC, 1000);
+  run(r, 1000, 1500);
+  TEST_ASSERT_EQUAL(0, lastCommand()->arg);
+}
+
+// The wands say twice a second what they show, so a second press can come
+// before they have said the new effect.
+void test_two_quick_presses_on_the_right_button_step_two_effects() {
+  RemoteModel r;
+  three(r, 1000);
+  sentCount = 0;
+  r.key(RemoteKey::ButtonC, 1000);
+  run(r, 1000, 1190);
+  r.key(RemoteKey::ButtonC, 1200);
+  run(r, 1200, 1700);
+  TEST_ASSERT_EQUAL(7, lastCommand()->arg);
+}
+
+void test_a_later_press_on_the_right_button_steps_from_what_the_wands_show() {
+  RemoteModel r;
+  three(r, 1000);
+  sentCount = 0;
+  r.key(RemoteKey::ButtonC, 1000);
+  run(r, 1000, 1500);
+  // A child pressed her button meanwhile: the wands are at effect 9.
+  r.onHeartbeat(W2, hb('A', 9, false, 92), 5000);
+  r.onHeartbeat(W3, hb('B', 9, false, 88), 5000);
+  r.key(RemoteKey::ButtonC, 5000);
+  run(r, 5000, 5500);
+  TEST_ASSERT_EQUAL(10, lastCommand()->arg);
+}
+
+void test_off_the_home_screen_the_buttons_go_back_go_home_and_choose() {
+  RemoteModel r;
+  three(r, 1000);
+  sentCount = 0;
+  RemoteView v;
+  keys(r, 1000, "p");  // the menu, on "Effect"
+  r.key(RemoteKey::ButtonC, 1000);
+  r.view(1000, v);
+  TEST_ASSERT_EQUAL((int)RemoteScreen::Effects, (int)v.screen);
+  r.key(RemoteKey::ButtonA, 1000);
+  r.view(1000, v);
+  TEST_ASSERT_EQUAL((int)RemoteScreen::Menu, (int)v.screen);
+  keys(r, 1000, "p");  // the effect list again
+  r.key(RemoteKey::ButtonB, 1000);
+  TEST_ASSERT_TRUE(r.onHome());
+  run(r, 1000, 1500);
+  TEST_ASSERT_EQUAL(0, commands(Cmd::SetEffect) + commands(Cmd::Show) + commands(Cmd::Together));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_home_says_in_words_what_each_wand_is_doing_in_letter_order);
@@ -943,5 +1046,12 @@ int main() {
   RUN_TEST(test_no_wand_one_white_light_goes_round);
   RUN_TEST(test_all_white_for_a_moment_when_something_is_sent);
   RUN_TEST(test_dim_is_half_and_dark_is_off);
+  RUN_TEST(test_on_home_the_left_button_puts_everyone_together);
+  RUN_TEST(test_on_home_the_middle_button_starts_the_show);
+  RUN_TEST(test_on_home_the_right_button_sends_the_next_effect_to_all);
+  RUN_TEST(test_the_effect_after_the_last_is_the_first);
+  RUN_TEST(test_two_quick_presses_on_the_right_button_step_two_effects);
+  RUN_TEST(test_a_later_press_on_the_right_button_steps_from_what_the_wands_show);
+  RUN_TEST(test_off_the_home_screen_the_buttons_go_back_go_home_and_choose);
   return UNITY_END();
 }

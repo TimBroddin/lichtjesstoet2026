@@ -102,13 +102,19 @@ An M5Stack Gray on the FACES base with the encoder panel.
 | Turn the knob | Moves the marker. On the letter screen: the next or previous letter. |
 | Press the knob | Chooses. On the home screen: opens the menu. |
 | Hold the knob | Home. |
-| Left button under the screen | Back one level. |
-| Middle button | Home. |
-| Right button | Chooses, like a press of the knob. |
+
+The three buttons under the screen, whose meaning is on the bottom line:
+
+| Button | On the home screen | On every other screen |
+|---|---|---|
+| Left | Everyone together. | Back one level. |
+| Middle | The show. | Home. |
+| Right | The next effect, on all wands. | Chooses, like a press of the knob. |
 
 The home screen has a card per wand in the wand's own colour, with its effect,
 together or solo, and its cell as a number and a bar. Below 20 % the bar is
-red. A wand not heard for ten seconds turns grey and counts the seconds.
+red. A wand not heard for ten seconds turns grey and counts the seconds. The
+top line says "dim" or "dark" and the automatic change when they are set.
 
 The twelve lights around the knob are divided among the wands. Each wand's
 share shows its colour. A lost wand's share blinks red, and a low cell makes
@@ -354,7 +360,7 @@ hold, `r` the wand being raised. Both remotes: `u`, `d`, `l`, `p` and `P` (long
 press), and they print their screen as text every two seconds. The wand prints
 its state once a second. The M5Stack remote also prints at its start how many
 minutes its last run of ten minutes or more lasted, which is how its running
-time on the cell is measured.
+time on the cell is measured, and takes `a`, `b` and `c` for its three buttons.
 
 Settings that may need changing on another build (pins, panel layout, colour
 order, the power cap, battery limits, motion thresholds) are together in
