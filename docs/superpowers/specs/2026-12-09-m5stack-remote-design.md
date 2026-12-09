@@ -61,16 +61,18 @@ Found with `spikes/m5stack` on the board itself:
 - Before the test was flashed, the board's old contents were saved to
   `.backups/m5stack-8caab5818904-before.bin` (not in the repository).
 
-Not yet checked on this panel, taken from M5Stack's own example for it. Each
-is checked in the bring-up step, with Tim's hand on the knob:
+Checked on the panel on 9 December, with Tim's hand on the knob:
 
 - Byte 0 is how far the knob turned since the last read, as a signed number;
-  reading it sets it back to zero. Which direction is positive, and how many
-  counts one click gives, are not known.
+  reading it sets it back to zero. Clockwise is positive, and one click you
+  feel is one count.
 - Byte 1 is 0 while the knob is pressed and 1 when it is not.
 - A light is set by writing four bytes to 0x5E: its number 0 to 11, then
-  red, green and blue. Which light is number 0 and which way they run are
-  not known.
+  red, green and blue. Light 0 is at 12 o'clock (away from the parent) and
+  the numbers run clockwise: 1 is at 1 o'clock, 2 at 2 o'clock.
+
+The WeMos remote's own small light is on GPIO 16 and lit when the pin is
+low; Tim saw it flash on 9 December.
 
 ## Approaches
 

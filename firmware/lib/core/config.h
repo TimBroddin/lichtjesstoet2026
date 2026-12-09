@@ -64,9 +64,12 @@ constexpr uint32_t PEER_TIMEOUT_MS = 3000;  // a wand not heard this long is not
 constexpr uint8_t REPEATS = 3;              // pulses and commands are sent this often
 constexpr uint32_t REPEAT_GAP_MS = 30;
 
-// ---- the main remote's knob (FACES encoder panel) ----
+// ---- the main remote's knob (FACES encoder panel), as found on 9 December ----
 constexpr int KNOB_COUNTS_PER_CLICK = 1;  // counts the panel reports for one click you feel
 constexpr int KNOB_CLOCKWISE = 1;         // 1 or -1: the sign of the panel's count when turned clockwise
+// The panel's light 0 is at 12 o'clock and its numbers run clockwise.
+constexpr int RING_FIRST = 0;             // the panel's number of the light at 12 o'clock
+constexpr int RING_CLOCKWISE = 1;         // 1 or -1: which way the panel's numbers run
 
 // ---- the remote's extras ----
 constexpr uint32_t STATE_TIMEOUT_MS = 60000;  // no State from the remote this long: back to normal light
