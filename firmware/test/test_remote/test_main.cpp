@@ -646,6 +646,162 @@ void test_a_state_that_makes_no_sense_is_ignored() {
   TEST_ASSERT_NULL(lastState());  // and it still counts as nothing chosen
 }
 
+// ---- the facts of a screen (what the M5Stack draws from) ----
+static const uint8_t W4[6] = {0xB4, 0x8A, 0x0A, 0x00, 0x00, 0x04};
+static const uint8_t W5[6] = {0xB4, 0x8A, 0x0A, 0x00, 0x00, 0x05};
+static const uint8_t W6[6] = {0xB4, 0x8A, 0x0A, 0x00, 0x00, 0x06};
+static RemoteView v;
+
+void test_the_view_has_every_wand() {
+  RemoteModel r;
+  three(r, 0);  // C fire solo 75 % colour 2; A and B snow together
+  r.onHeartbeat(W4, hb('D', 9, false, 19, LIGHT_NORMAL, 0, 7), 0);
+  r.onHeartbeat(W5, hb('E', 3, false, 100, LIGHT_NORMAL, 0, 4), 0);
+  r.onHeartbeat(W6, hb(0, 0, false, 250), 0);  // no name; a cell that says more than 100
+  for (const uint8_t* w : {W2, W3, W4, W5, W6}) {
+    Heartbeat again = w == W2 ? hb('A', 5, false, 92) : w == W3 ? hb('B', 5, false, 88) : w == W4 ? hb('D', 9, false, 19, LIGHT_NORMAL, 0, 7)
+                      : w == W5 ? hb('E', 3, false, 100, LIGHT_NORMAL, 0, 4) : hb(0, 0, false, 250);
+    r.onHeartbeat(w, again, 9000);
+  }
+  r.view(12000, v);
+  TEST_ASSERT_EQUAL(RemoteScreen::Home, v.screen);
+  TEST_ASSERT_EQUAL_UINT8(6, v.wandCount);
+  TEST_ASSERT_EQUAL_STRING("A", v.wands[0].who);
+  TEST_ASSERT_EQUAL_UINT8(5, v.wands[0].effect);
+  TEST_ASSERT_FALSE(v.wands[0].solo);
+  TEST_ASSERT_EQUAL_UINT8(92, v.wands[0].pct);
+  TEST_ASSERT_FALSE(v.wands[0].lost);
+  TEST_ASSERT_FALSE(v.wands[0].low);
+  TEST_ASSERT_EQUAL_STRING("C", v.wands[2].who);  // not heard since 0
+  TEST_ASSERT_TRUE(v.wands[2].lost);
+  TEST_ASSERT_EQUAL_UINT16(12, v.wands[2].lostSeconds);
+  TEST_ASSERT_EQUAL_UINT8(1, v.wands[2].effect);  // what it was doing
+  TEST_ASSERT_TRUE(v.wands[2].solo);
+  TEST_ASSERT_EQUAL_UINT8(2, v.wands[2].colour);
+  TEST_ASSERT_EQUAL_STRING("D", v.wands[3].who);
+  TEST_ASSERT_TRUE(v.wands[3].low);
+  TEST_ASSERT_EQUAL_UINT8(19, v.wands[3].pct);
+  TEST_ASSERT_EQUAL_UINT8(7, v.wands[3].colour);
+  TEST_ASSERT_EQUAL_STRING("06", v.wands[5].who);  // the end of its address
+  TEST_ASSERT_EQUAL_UINT8(100, v.wands[5].pct);
+  TEST_ASSERT_EQUAL_UINT8(LIGHT_NORMAL, v.light);
+  TEST_ASSERT_EQUAL_UINT8(0, v.autoMinutes);
+}
+
+void test_the_view_of_the_menu() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 100, "p");
+  r.view(200, v);
+  TEST_ASSERT_EQUAL(RemoteScreen::Menu, v.screen);
+  TEST_ASSERT_EQUAL_STRING("Menu", v.title);
+  TEST_ASSERT_EQUAL_INT8(-1, v.titleColour);
+  TEST_ASSERT_EQUAL_UINT8(8, v.rowCount);
+  TEST_ASSERT_EQUAL_UINT8(0, v.cursor);
+  TEST_ASSERT_EQUAL_STRING("Effect", v.rows[0].name);
+  TEST_ASSERT_EQUAL_STRING("snow", v.rows[0].value);
+  TEST_ASSERT_EQUAL_STRING("Everyone together", v.rows[1].name);
+  TEST_ASSERT_EQUAL_STRING("", v.rows[1].value);
+  TEST_ASSERT_EQUAL_STRING("Light", v.rows[2].name);
+  TEST_ASSERT_EQUAL_STRING("normal", v.rows[2].value);
+  TEST_ASSERT_EQUAL_STRING("Show!", v.rows[3].name);
+  TEST_ASSERT_EQUAL_STRING("Auto change", v.rows[4].name);
+  TEST_ASSERT_EQUAL_STRING("off", v.rows[4].value);
+  TEST_ASSERT_EQUAL_STRING("Wand A", v.rows[5].name);
+  TEST_ASSERT_EQUAL_STRING("", v.rows[5].value);
+  TEST_ASSERT_EQUAL_INT8(0, v.rows[5].colour);
+  TEST_ASSERT_FALSE(v.rows[5].lost);
+  TEST_ASSERT_EQUAL_STRING("Wand C", v.rows[7].name);
+  TEST_ASSERT_EQUAL_INT8(2, v.rows[7].colour);
+  TEST_ASSERT_EQUAL_INT8(-1, v.rows[0].colour);
+
+  keys(r, 300, "ddddp");  // Auto change: one step
+  r.view(400, v);
+  TEST_ASSERT_EQUAL_UINT8(4, v.cursor);
+  TEST_ASSERT_EQUAL_STRING("1 min", v.rows[4].value);
+  TEST_ASSERT_EQUAL_UINT8(1, v.autoMinutes);
+  r.view(20000, v);  // nobody heard for twenty seconds
+  TEST_ASSERT_TRUE(v.rows[5].lost);
+}
+
+void test_the_view_of_the_effect_list() {
+  RemoteModel r;
+  three(r, 0);
+  keys(r, 100, "pp");
+  r.view(200, v);
+  TEST_ASSERT_EQUAL(RemoteScreen::Effects, v.screen);
+  TEST_ASSERT_EQUAL_STRING("Effect: all wands", v.title);
+  TEST_ASSERT_EQUAL_UINT8(EFFECT_COUNT, v.rowCount);
+  TEST_ASSERT_EQUAL_UINT8(5, v.cursor);  // on what the group shows: snow
+  TEST_ASSERT_EQUAL_STRING("snow", v.rows[5].name);
+  TEST_ASSERT_EQUAL_STRING("candy cane", v.rows[10].name);
+  RemoteModel one;
+  three(one, 0);
+  openWandC(one, 100);
+  keys(one, 100, "p");
+  one.view(200, v);
+  TEST_ASSERT_EQUAL_STRING("Effect: wand C", v.title);
+  TEST_ASSERT_EQUAL_INT8(2, v.titleColour);
+  TEST_ASSERT_EQUAL_UINT8(1, v.cursor);  // fire
+}
+
+void test_the_view_of_a_wand() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  r.view(200, v);
+  TEST_ASSERT_EQUAL(RemoteScreen::Wand, v.screen);
+  TEST_ASSERT_EQUAL_STRING("Wand C", v.title);
+  TEST_ASSERT_EQUAL_INT8(2, v.titleColour);
+  TEST_ASSERT_EQUAL_INT16(75, v.titlePct);
+  TEST_ASSERT_FALSE(v.wandGone);
+  TEST_ASSERT_EQUAL_UINT8(6, v.rowCount);
+  TEST_ASSERT_EQUAL_STRING("Effect", v.rows[0].name);
+  TEST_ASSERT_EQUAL_STRING("fire", v.rows[0].value);
+  TEST_ASSERT_EQUAL_STRING("Together", v.rows[1].name);
+  TEST_ASSERT_EQUAL_STRING("no", v.rows[1].value);
+  TEST_ASSERT_EQUAL_STRING("Colour", v.rows[2].name);
+  TEST_ASSERT_EQUAL_STRING("yellow", v.rows[2].value);
+  TEST_ASSERT_EQUAL_INT8(2, v.rows[2].colour);
+  TEST_ASSERT_EQUAL_STRING("Star", v.rows[3].name);
+  TEST_ASSERT_EQUAL_STRING("as effect", v.rows[3].value);
+  TEST_ASSERT_EQUAL_STRING("Find it", v.rows[4].name);
+  TEST_ASSERT_EQUAL_STRING("", v.rows[4].value);
+  TEST_ASSERT_EQUAL_STRING("Name", v.rows[5].name);
+  TEST_ASSERT_EQUAL_STRING("C", v.rows[5].value);
+}
+
+void test_the_view_of_the_letter_screen() {
+  RemoteModel r;
+  three(r, 0);
+  openWandC(r, 100);
+  keys(r, 100, "dddddp");  // Name
+  r.view(200, v);
+  TEST_ASSERT_EQUAL(RemoteScreen::Name, v.screen);
+  TEST_ASSERT_EQUAL_STRING("Letter for wand C", v.title);
+  TEST_ASSERT_EQUAL_CHAR('C', v.letter);
+  keys(r, 300, "d");
+  r.view(400, v);
+  TEST_ASSERT_EQUAL_CHAR('D', v.letter);
+}
+
+void test_the_view_says_what_was_sent_for_two_seconds() {
+  RemoteModel r;
+  three(r, 0);
+  r.view(900, v);
+  TEST_ASSERT_EQUAL_STRING("", v.sent);
+  TEST_ASSERT_FALSE(v.justSent);
+  keys(r, 1000, "pdp");  // Everyone together
+  r.view(1000, v);
+  TEST_ASSERT_EQUAL_STRING("everyone together", v.sent);
+  TEST_ASSERT_TRUE(v.justSent);
+  r.view(1000 + REMOTE_LAMP_SENT_MS, v);
+  TEST_ASSERT_FALSE(v.justSent);
+  TEST_ASSERT_EQUAL_STRING("everyone together", v.sent);
+  r.view(1000 + REMOTE_FEEDBACK_MS, v);
+  TEST_ASSERT_EQUAL_STRING("", v.sent);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_home_says_in_words_what_each_wand_is_doing_in_letter_order);
@@ -683,5 +839,11 @@ int main() {
   RUN_TEST(test_what_another_remote_said_is_not_undone_by_a_wand);
   RUN_TEST(test_a_choice_on_this_remote_stands_for_three_seconds);
   RUN_TEST(test_a_state_that_makes_no_sense_is_ignored);
+  RUN_TEST(test_the_view_has_every_wand);
+  RUN_TEST(test_the_view_of_the_menu);
+  RUN_TEST(test_the_view_of_the_effect_list);
+  RUN_TEST(test_the_view_of_a_wand);
+  RUN_TEST(test_the_view_of_the_letter_screen);
+  RUN_TEST(test_the_view_says_what_was_sent_for_two_seconds);
   return UNITY_END();
 }

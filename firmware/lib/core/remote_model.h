@@ -33,6 +33,47 @@ constexpr uint8_t REMOTE_LINES = 5;
 
 enum class RemoteKey { Up, Down, Left, Press, LongPress };
 
+// The facts of what is on the screen, for a remote that draws its own way.
+enum class RemoteScreen : uint8_t { Home, Menu, Effects, Wand, Name };
+constexpr uint8_t REMOTE_VIEW_ROWS = 12;  // the longest list: five fixed menu rows and six wands
+constexpr size_t REMOTE_TEXT = 20;
+
+struct RemoteWandView {
+  char who[4];           // its letter, or the end of its address
+  uint8_t effect;        // while lost: what it was doing
+  bool solo;
+  uint8_t pct;           // 0 .. 100
+  uint8_t colour;        // palette index
+  bool lost;             // not heard for REMOTE_LOST_MS
+  uint16_t lostSeconds;  // at most 999
+  bool low;              // the cell is below REMOTE_LOW_PERCENT
+};
+
+struct RemoteRowView {
+  char name[REMOTE_TEXT];
+  char value[REMOTE_TEXT];  // empty for a row that only does something
+  int8_t colour;            // a palette index to show with the row, or -1
+  bool lost;                // a wand's row in the menu, of a wand that is lost
+};
+
+struct RemoteView {
+  RemoteScreen screen;
+  char title[REMOTE_LINE];  // empty on the home screen
+  int8_t titleColour;       // the chosen wand's colour on its own screens, or -1
+  int16_t titlePct;         // the chosen wand's cell on its own screen, or -1
+  RemoteRowView rows[REMOTE_VIEW_ROWS];  // Menu, Effects and Wand
+  uint8_t rowCount;
+  uint8_t cursor;
+  RemoteWandView wands[REMOTE_MAX_WANDS];  // always, in home-screen order
+  uint8_t wandCount;
+  char letter;              // on the Name screen
+  bool wandGone;            // the Wand screen of a wand that is no longer known
+  char sent[REMOTE_LINE];   // what was just sent; empty after REMOTE_FEEDBACK_MS
+  bool justSent;            // within REMOTE_LAMP_SENT_MS of sending
+  uint8_t light;
+  uint8_t autoMinutes;
+};
+
 class RemoteModel {
  public:
   void onHeartbeat(const uint8_t from[6], const Heartbeat& hb, uint32_t nowMs);
@@ -49,6 +90,7 @@ class RemoteModel {
   // The next message to broadcast now, if there is one: a command (three
   // times), or the State (once a second, once the remote knows what to say).
   bool nextOutgoing(uint32_t nowMs, Message& out);
+  void view(uint32_t nowMs, RemoteView& out) const;
   // The five lines to show. On the home screen a wand's line has its columns
   // separated by tabs (who, effect, mode, percentage), for the board to place.
   void screen(uint32_t nowMs, char lines[REMOTE_LINES][REMOTE_LINE]) const;

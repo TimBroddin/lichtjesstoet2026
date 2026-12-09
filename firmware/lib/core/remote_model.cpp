@@ -291,6 +291,108 @@ bool RemoteModel::nextOutgoing(uint32_t nowMs, Message& out) {
   return false;
 }
 
+static void row(RemoteView& v, const char* name, const char* value = "", int8_t colour = -1, bool lost = false) {
+  if (v.rowCount >= REMOTE_VIEW_ROWS) return;
+  RemoteRowView& r = v.rows[v.rowCount++];
+  snprintf(r.name, sizeof r.name, "%s", name);
+  snprintf(r.value, sizeof r.value, "%s", value);
+  r.colour = colour;
+  r.lost = lost;
+}
+
+void RemoteModel::view(uint32_t nowMs, RemoteView& out) const {
+  out = RemoteView();
+  out.titleColour = -1;
+  out.titlePct = -1;
+  out.light = light_;
+  out.autoMinutes = autoMinutes_;
+  out.letter = letter_;
+  if (feedbackOn_ && nowMs - feedbackMs_ < REMOTE_FEEDBACK_MS) snprintf(out.sent, sizeof out.sent, "%s", feedback_);
+  out.justSent = feedbackOn_ && nowMs - feedbackMs_ < REMOTE_LAMP_SENT_MS;
+
+  out.wandCount = count_;
+  for (uint8_t i = 0; i < count_; i++) {
+    const Row& r = rows_[i];
+    RemoteWandView& w = out.wands[i];
+    who(r, w.who, sizeof w.who);
+    w.effect = r.hb.effect;
+    w.solo = r.hb.solo;
+    w.pct = r.hb.batteryPct > 100 ? 100 : r.hb.batteryPct;
+    w.colour = (uint8_t)(r.hb.colourIndex % PALETTE_SIZE);
+    const uint32_t age = nowMs - r.lastHeardMs;
+    w.lost = age >= REMOTE_LOST_MS;
+    w.lostSeconds = (uint16_t)(age / 1000 > 999 ? 999 : age / 1000);
+    w.low = w.pct < REMOTE_LOW_PERCENT;
+  }
+
+  char name[4] = "?";
+  char text[REMOTE_TEXT];
+  const Row* wand = chosen();
+  if (wand) who(*wand, name, sizeof name);
+  const int8_t wandColour = wand ? (int8_t)(wand->hb.colourIndex % PALETTE_SIZE) : (int8_t)-1;
+
+  switch (screen_) {
+    case Screen::Home:
+      out.screen = RemoteScreen::Home;
+      return;
+
+    case Screen::Menu:
+      out.screen = RemoteScreen::Menu;
+      snprintf(out.title, sizeof out.title, "Menu");
+      out.cursor = menuCursor_;
+      row(out, "Effect", count_ ? effectName(groupEffect()) : "-");
+      row(out, "Everyone together");
+      row(out, "Light", LIGHT_NAMES[light_ % 3]);
+      row(out, "Show!");
+      if (autoMinutes_) snprintf(text, sizeof text, "%u min", (unsigned)autoMinutes_);
+      else snprintf(text, sizeof text, "off");
+      row(out, "Auto change", text);
+      for (uint8_t i = 0; i < count_; i++) {
+        snprintf(text, sizeof text, "Wand %s", out.wands[i].who);
+        row(out, text, "", (int8_t)out.wands[i].colour, out.wands[i].lost);
+      }
+      return;
+
+    case Screen::Effects:
+      out.screen = RemoteScreen::Effects;
+      if (effectsForWand_ && wand) {
+        snprintf(out.title, sizeof out.title, "Effect: wand %s", name);
+        out.titleColour = wandColour;
+      } else {
+        snprintf(out.title, sizeof out.title, "Effect: all wands");
+      }
+      out.cursor = effectCursor_;
+      for (uint8_t i = 0; i < EFFECT_COUNT; i++) row(out, effectName(i));
+      return;
+
+    case Screen::Wand:
+      out.screen = RemoteScreen::Wand;
+      snprintf(out.title, sizeof out.title, "Wand %s", name);
+      if (!wand) {
+        out.wandGone = true;
+        return;
+      }
+      out.titleColour = wandColour;
+      out.titlePct = wand->hb.batteryPct > 100 ? 100 : wand->hb.batteryPct;
+      out.cursor = wandCursor_;
+      row(out, "Effect", effectName(wand->hb.effect));
+      row(out, "Together", wand->hb.solo ? "no" : "yes");
+      row(out, "Colour", paletteName(wand->hb.colourIndex), wandColour);
+      row(out, "Star", starChoiceName(wand->hb.star));
+      row(out, "Find it");
+      if (wand->hb.name) snprintf(text, sizeof text, "%c", wand->hb.name);
+      else snprintf(text, sizeof text, "none (%s)", name);
+      row(out, "Name", text);
+      return;
+
+    case Screen::Name:
+      out.screen = RemoteScreen::Name;
+      snprintf(out.title, sizeof out.title, "Letter for wand %s", name);
+      out.titleColour = wandColour;
+      return;
+  }
+}
+
 // The first of `items` lines to show so that the marked one is on the screen.
 static uint8_t firstShown(uint8_t cursor, uint8_t items) {
   if (items <= REMOTE_LINES || cursor < 2) return 0;
@@ -298,101 +400,53 @@ static uint8_t firstShown(uint8_t cursor, uint8_t items) {
   return (uint8_t)(cursor - 2) > last ? last : (uint8_t)(cursor - 2);
 }
 
+// The same facts as five lines of text, for the small screen of the backup remote.
 void RemoteModel::screen(uint32_t nowMs, char lines[REMOTE_LINES][REMOTE_LINE]) const {
   for (uint8_t i = 0; i < REMOTE_LINES; i++) lines[i][0] = 0;
   const size_t n = REMOTE_LINE;
-  const bool feedback = feedbackOn_ && nowMs - feedbackMs_ < REMOTE_FEEDBACK_MS;
-  char name[4] = "?";
-  const Row* wand = chosen();
-  if (wand) who(*wand, name, sizeof name);
+  RemoteView v;
+  view(nowMs, v);
 
-  switch (screen_) {
-    case Screen::Home: {
-      if (count_ == 0) snprintf(lines[1], n, "no wand heard yet");
-      for (uint8_t i = 0; i < count_ && i < REMOTE_LINES - 1; i++) {
-        const Row& r = rows_[i];
-        char id[4];
-        who(r, id, sizeof id);
-        const uint32_t age = nowMs - r.lastHeardMs;
-        if (age >= REMOTE_LOST_MS) {
-          snprintf(lines[i], n, "%s\tlost %us", id, (unsigned)(age / 1000 > 999 ? 999 : age / 1000));
+  switch (v.screen) {
+    case RemoteScreen::Home:
+      if (v.wandCount == 0) snprintf(lines[1], n, "no wand heard yet");
+      for (uint8_t i = 0; i < v.wandCount && i < REMOTE_LINES - 1; i++) {
+        const RemoteWandView& w = v.wands[i];
+        if (w.lost) {
+          snprintf(lines[i], n, "%s\tlost %us", w.who, (unsigned)w.lostSeconds);
           continue;
         }
-        const unsigned pct = r.hb.batteryPct > 100 ? 100 : r.hb.batteryPct;
         // A low cell blinks: the number is left out every other half second.
-        const bool hidden = pct < REMOTE_LOW_PERCENT && (nowMs / 500) % 2 == 1;
+        const bool hidden = w.low && (nowMs / 500) % 2 == 1;
         char percent[6] = "";
-        if (!hidden) snprintf(percent, sizeof percent, "%u%%", pct);
-        snprintf(lines[i], n, "%s\t%s\t%s\t%s", id, effectShortName(r.hb.effect), r.hb.solo ? "solo" : "together", percent);
+        if (!hidden) snprintf(percent, sizeof percent, "%u%%", (unsigned)w.pct);
+        snprintf(lines[i], n, "%s\t%s\t%s\t%s", w.who, effectShortName(w.effect), w.solo ? "solo" : "together", percent);
       }
-      snprintf(lines[REMOTE_LINES - 1], n, "%s", feedback ? feedback_ : "press: menu");
+      snprintf(lines[REMOTE_LINES - 1], n, "%s", v.sent[0] ? v.sent : "press: menu");
       return;
-    }
 
-    case Screen::Menu: {
-      const uint8_t items = (uint8_t)(MENU_FIXED + count_);
-      const uint8_t first = firstShown(menuCursor_, items);
-      for (uint8_t line = 0; line < REMOTE_LINES && first + line < items; line++) {
-        const uint8_t item = (uint8_t)(first + line);
-        const char* mark = item == menuCursor_ ? "> " : "   ";
-        switch (item) {
-          case 0: snprintf(lines[line], n, "%sEffect: %s", mark, count_ ? effectName(groupEffect()) : "-"); break;
-          case 1: snprintf(lines[line], n, "%sEveryone together", mark); break;
-          case 2: snprintf(lines[line], n, "%sLight: %s", mark, LIGHT_NAMES[light_ % 3]); break;
-          case 3: snprintf(lines[line], n, "%sShow!", mark); break;
-          case 4:
-            if (autoMinutes_) snprintf(lines[line], n, "%sAuto change: %u min", mark, (unsigned)autoMinutes_);
-            else snprintf(lines[line], n, "%sAuto change: off", mark);
-            break;
-          default: {
-            const Row& r = rows_[item - MENU_FIXED];
-            char id[4];
-            who(r, id, sizeof id);
-            snprintf(lines[line], n, "%sWand %s%s", mark, id, nowMs - r.lastHeardMs >= REMOTE_LOST_MS ? " (lost)" : "");
-          }
-        }
-      }
-      break;
-    }
+    case RemoteScreen::Name:
+      snprintf(lines[0], n, "%s:", v.title);
+      snprintf(lines[2], n, "          <  %c  >", v.letter);
+      snprintf(lines[4], n, "press: save   left: back");
+      return;
 
-    case Screen::Effects: {
-      const uint8_t first = firstShown(effectCursor_, EFFECT_COUNT);
-      for (uint8_t line = 0; line < REMOTE_LINES; line++) {
-        const uint8_t item = (uint8_t)(first + line);
-        snprintf(lines[line], n, "%s%s", item == effectCursor_ ? "> " : "   ", effectName(item));
-      }
-      break;
-    }
-
-    case Screen::Wand: {
-      if (!wand) {
+    case RemoteScreen::Menu:
+    case RemoteScreen::Effects:
+    case RemoteScreen::Wand: {
+      if (v.wandGone) {
         snprintf(lines[1], n, "that wand is gone");
         break;
       }
-      const uint8_t first = firstShown(wandCursor_, WAND_ITEMS);
-      for (uint8_t line = 0; line < REMOTE_LINES && first + line < WAND_ITEMS; line++) {
-        const uint8_t item = (uint8_t)(first + line);
-        const char* mark = item == wandCursor_ ? "> " : "   ";
-        switch (item) {
-          case 0: snprintf(lines[line], n, "%sEffect: %s", mark, effectName(wand->hb.effect)); break;
-          case 1: snprintf(lines[line], n, "%sTogether: %s", mark, wand->hb.solo ? "no" : "yes"); break;
-          case 2: snprintf(lines[line], n, "%sColour: %s", mark, paletteName(wand->hb.colourIndex)); break;
-          case 3: snprintf(lines[line], n, "%sStar: %s", mark, starChoiceName(wand->hb.star)); break;
-          case 4: snprintf(lines[line], n, "%sFind it", mark); break;
-          default:
-            if (wand->hb.name) snprintf(lines[line], n, "%sName: %c", mark, wand->hb.name);
-            else snprintf(lines[line], n, "%sName: none (%s)", mark, name);
-        }
+      const uint8_t first = firstShown(v.cursor, v.rowCount);
+      for (uint8_t line = 0; line < REMOTE_LINES && first + line < v.rowCount; line++) {
+        const RemoteRowView& r = v.rows[first + line];
+        snprintf(lines[line], n, "%s%s%s%s%s", first + line == v.cursor ? "> " : "   ", r.name, r.value[0] ? ": " : "", r.value,
+                 r.lost ? " (lost)" : "");
       }
       break;
     }
-
-    case Screen::Name:
-      snprintf(lines[0], n, "Letter for wand %s:", name);
-      snprintf(lines[2], n, "          <  %c  >", letter_);
-      snprintf(lines[4], n, "press: save   left: back");
-      return;
   }
   // What was just sent covers the bottom line for a moment.
-  if (feedback) snprintf(lines[REMOTE_LINES - 1], n, "%s", feedback_);
+  if (v.sent[0]) snprintf(lines[REMOTE_LINES - 1], n, "%s", v.sent);
 }
