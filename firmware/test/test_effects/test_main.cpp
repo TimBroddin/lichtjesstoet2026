@@ -350,36 +350,139 @@ static bool isOneOfTheFive(Rgb p) {
   return false;
 }
 
+static const Motion STILL = {1.0f, 0, 0, false};
+static const Motion WALKING = {1.0f, 1.0f, 0, false};
+// A bulb in the middle of a twinkle: every channel lit. (None of the five
+// colours has more than 40 in its weakest channel.)
+static int twinkling(const Frame& f) {
+  int n = 0;
+  for (uint8_t y = 0; y < ALONG; y++)
+    for (uint8_t x = 0; x < AROUND; x++) {
+      const Rgb p = f.at(x, y);
+      if (p.r > 80 && p.g > 80 && p.b > 80) n++;
+    }
+  return n;
+}
+
 void test_fairy_lights_are_bulbs_at_fixed_places_in_five_colours() {
-  const Frame early = runFor(FAIRY_LIGHTS, 1000, NO_SENSOR_MOTION);
-  const Frame late = runFor(FAIRY_LIGHTS, 8000, NO_SENSOR_MOTION, 1000, false);
-  TEST_ASSERT_TRUE(litPixels(early) >= 12 && litPixels(early) <= 20);
+  const Frame early = runFor(FAIRY_LIGHTS, 1000, STILL);
+  const Frame late = runFor(FAIRY_LIGHTS, 8000, STILL, 1000, false);
+  TEST_ASSERT_TRUE(litPixels(early) >= 26 && litPixels(early) <= 30);
+  int coloured = 0;
   for (uint8_t y = 0; y < ALONG; y++)
     for (uint8_t x = 0; x < AROUND; x++) {
       TEST_ASSERT_EQUAL(early.at(x, y) != (Rgb{0, 0, 0}), late.at(x, y) != (Rgb{0, 0, 0}));
-      if (late.at(x, y) != (Rgb{0, 0, 0})) TEST_ASSERT_TRUE(isOneOfTheFive(late.at(x, y)));
+      if (late.at(x, y) != (Rgb{0, 0, 0}) && isOneOfTheFive(late.at(x, y))) coloured++;
     }
+  // all but the few that are twinkling at this moment
+  TEST_ASSERT_TRUE(coloured >= litPixels(late) - 4);
 }
 
-void test_fairy_lights_breathe_slowly() {
+void test_fairy_lights_breathe() {
   Frame f, before;
   FAIRY_LIGHTS.reset(1);
-  draw(FAIRY_LIGHTS, at(16), before);
+  draw(FAIRY_LIGHTS, at(16, STILL), before);
   uint32_t least = light(before), most = least;
+  long steps = 0, sudden = 0;
   for (uint32_t t = 32; t <= 12000; t += 16) {
-    draw(FAIRY_LIGHTS, at(t), f);
+    draw(FAIRY_LIGHTS, at(t, STILL), f);
     for (uint8_t y = 0; y < ALONG; y++)
       for (uint8_t x = 0; x < AROUND; x++) {
         const Rgb p = f.at(x, y), q = before.at(x, y);
+        if (p == (Rgb{0, 0, 0})) continue;
         const int now = p.r > p.g ? (p.r > p.b ? p.r : p.b) : (p.g > p.b ? p.g : p.b);
         const int was = q.r > q.g ? (q.r > q.b ? q.r : q.b) : (q.g > q.b ? q.g : q.b);
-        TEST_ASSERT_TRUE(abs(now - was) < 12);
+        steps++;
+        if (abs(now - was) >= 12) sudden++;
       }
     if (light(f) < least) least = light(f);
     if (light(f) > most) most = light(f);
     before = f;
   }
-  TEST_ASSERT_TRUE(most > least);
+  // Soft, but for the odd twinkle; and the whole string is never at rest.
+  TEST_ASSERT_TRUE(sudden * 33 < steps);
+  TEST_ASSERT_TRUE(most > least + least / 4);
+}
+
+void test_fairy_lights_breathe_in_under_three_seconds() {
+  // Every bulb has been both faint and bright within three seconds.
+  Frame f;
+  static uint8_t low[PANEL_LEDS], high[PANEL_LEDS];
+  FAIRY_LIGHTS.reset(1);
+  memset(low, 255, sizeof low);
+  memset(high, 0, sizeof high);
+  for (uint32_t t = 16; t <= 3000; t += 16) {
+    draw(FAIRY_LIGHTS, at(t, STILL), f);
+    for (uint8_t y = 0; y < ALONG; y++)
+      for (uint8_t x = 0; x < AROUND; x++) {
+        const Rgb p = f.at(x, y);
+        const uint8_t top = p.r > p.g ? (p.r > p.b ? p.r : p.b) : (p.g > p.b ? p.g : p.b);
+        const int i = y * AROUND + x;
+        if (top < low[i]) low[i] = top;
+        if (top > high[i]) high[i] = top;
+      }
+  }
+  for (int i = 0; i < PANEL_LEDS; i++)
+    if (high[i]) TEST_ASSERT_TRUE(low[i] < 50 && high[i] > 235);
+}
+
+void test_fairy_lights_twinkle_when_the_wand_moves() {
+  Frame f;
+  long still = 0, walking = 0;
+  FAIRY_LIGHTS.reset(1);
+  for (uint32_t t = 16; t <= 20000; t += 16) {
+    draw(FAIRY_LIGHTS, at(t, STILL), f);
+    still += twinkling(f);
+  }
+  FAIRY_LIGHTS.reset(1);
+  for (uint32_t t = 16; t <= 20000; t += 16) {
+    draw(FAIRY_LIGHTS, at(t, WALKING), f);
+    walking += twinkling(f);
+    TEST_ASSERT_TRUE(twinkling(f) <= 12);  // glitter on the string, never the whole string white
+  }
+  TEST_ASSERT_TRUE(still > 0);
+  TEST_ASSERT_TRUE(walking > 4 * still);
+}
+
+void test_twisting_turns_the_fairy_lights_the_way_it_turns_the_candy_cane() {
+  // 62.5 degrees a second for 45 frames is a quarter turn of the picture: two LEDs.
+  const Frame held = runFor(FAIRY_LIGHTS, 720, STILL);
+  const Frame twisted = runFor(FAIRY_LIGHTS, 720, {1.0f, 0, 62.5f, false});
+  Frame shifted;
+  for (uint8_t y = 0; y < ALONG; y++)
+    for (uint8_t x = 0; x < AROUND; x++) shifted.at(x, y) = held.at((uint8_t)((x + 2) % AROUND), y);
+  TEST_ASSERT_TRUE(same(twisted, shifted, 4));
+  TEST_ASSERT_FALSE(same(twisted, held, 4));
+
+  // The candy cane's red goes the same way round.
+  const Frame cane = once(CANDY_CANE, at(0, STILL));
+  Frame caneTwisted;
+  CANDY_CANE.reset(1);
+  for (int i = 0; i < 45; i++) draw(CANDY_CANE, at(0, {1.0f, 0, 62.5f, false}), caneTwisted);
+  for (uint8_t x = 0; x < AROUND; x++)
+    TEST_ASSERT_INT_WITHIN(4, cane.at((uint8_t)((x + 2) % AROUND), 0).g, caneTwisted.at(x, 0).g);
+}
+
+void test_raising_the_wand_sends_a_wave_of_light_up_the_fairy_lights() {
+  Frame f;
+  // The same string with and without a raise at 3 s.
+  static uint32_t lowPlain[80], topPlain[80], lowRaised[80], topRaised[80], starRaised[80];
+  for (bool raised : {false, true}) {
+    FAIRY_LIGHTS.reset(1);
+    for (uint32_t t = 16; t < 3000; t += 16) draw(FAIRY_LIGHTS, at(t, STILL), f);
+    for (int n = 0; n < 80; n++) {
+      draw(FAIRY_LIGHTS, at(3000 + 16 * n, {1.0f, 0, 0, raised && n == 0}), f);
+      (raised ? lowRaised : lowPlain)[n] = rowsLight(f, 0, 9);
+      (raised ? topRaised : topPlain)[n] = rowsLight(f, 22, 31);
+      if (raised) starRaised[n] = starLight();
+    }
+  }
+  // A quarter of a second on, the handle end is lit up and the tip is not yet.
+  TEST_ASSERT_TRUE(lowRaised[16] > lowPlain[16] + lowPlain[16] / 2);
+  TEST_ASSERT_TRUE(topRaised[16] < topPlain[16] + topPlain[16] / 4);  // a twinkle of its own at most
+  // Within about a second it has reached the tip, and the star shines brighter.
+  TEST_ASSERT_TRUE(topRaised[62] > topPlain[62] + topPlain[62] / 2);
+  TEST_ASSERT_TRUE(starRaised[70] > starRaised[0] + starRaised[0] / 5);
 }
 
 void test_fairy_lights_star_is_warm_white() {
@@ -646,7 +749,11 @@ int main() {
   RUN_TEST(test_comet_climbs_with_nothing_ahead_of_its_head);
   RUN_TEST(test_comet_leaves_the_tube_and_flashes_the_star);
   RUN_TEST(test_fairy_lights_are_bulbs_at_fixed_places_in_five_colours);
-  RUN_TEST(test_fairy_lights_breathe_slowly);
+  RUN_TEST(test_fairy_lights_breathe);
+  RUN_TEST(test_fairy_lights_breathe_in_under_three_seconds);
+  RUN_TEST(test_fairy_lights_twinkle_when_the_wand_moves);
+  RUN_TEST(test_twisting_turns_the_fairy_lights_the_way_it_turns_the_candy_cane);
+  RUN_TEST(test_raising_the_wand_sends_a_wave_of_light_up_the_fairy_lights);
   RUN_TEST(test_fairy_lights_star_is_warm_white);
   RUN_TEST(test_aurora_is_the_same_sky_on_two_wands);
   RUN_TEST(test_aurora_is_green_teal_and_violet_with_dark_between);
