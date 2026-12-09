@@ -11,9 +11,11 @@
 #include "../hw/radio.h"
 #include "button.h"
 #include "config.h"
+#include "draw.h"
 #include "knob.h"
 #include "protocol.h"
 #include "remote_model.h"
+#include "remote_ring.h"
 
 // The encoder panel on the Core's own two-wire bus. Found with spikes/m5stack
 // on 9 December: it answers at 0x5E and gives three bytes, at rest 0, 1, 255.
@@ -26,7 +28,6 @@ static const uint32_t IDLE_MS = 30000;
 static RemoteModel model;
 static Knob knob(KNOB_COUNTS_PER_CLICK);
 static Button knobPress;
-static M5Canvas strip(&M5.Display);
 static uint32_t lastTouchMs = 0;
 
 // ---- the panel ----
@@ -40,10 +41,6 @@ static bool panelRead(int& counts, bool& pressed) {
   if (!ok) return false;
   counts = (int8_t)b[0];
   pressed = b[1] == 0;
-  // For bring-up: what the panel really says.
-  static uint8_t lastPress = 1;
-  if (b[0] != 0 || b[1] != lastPress) Serial.printf("knob %d %u %u\n", (int)(int8_t)b[0], b[1], b[2]);
-  lastPress = b[1];
   return true;
 }
 
@@ -53,35 +50,17 @@ static void panelLight(uint8_t index, uint8_t r, uint8_t g, uint8_t b) {
   M5.In_I2C.stop();
 }
 
-// ---- the screen: the model's five lines, large ----
-static const int STRIP_H = 44;
-// Where the home screen's columns start: who, effect, mode. The percentage is
-// set against the right edge.
-static const int HOME_COLUMNS[3] = {6, 40, 140};
-
-static void draw(uint32_t now) {
-  static char lines[REMOTE_LINES][REMOTE_LINE];
-  static char shown[REMOTE_LINES][REMOTE_LINE];
+// ---- the lights around the knob ----
+// Ring light 0 is at 12 o'clock and the ring runs clockwise; the panel's own
+// numbering is in config.h.
+static void ringShow(const Rgb ring[RING_LIGHTS]) {
+  static Rgb shown[RING_LIGHTS];
   static bool first = true;
-  model.screen(now, lines);
-  for (uint8_t i = 0; i < REMOTE_LINES; i++) {
-    if (!first && strcmp(lines[i], shown[i]) == 0) continue;
-    strcpy(shown[i], lines[i]);
-    strip.fillSprite(TFT_BLACK);
-    char* cell = lines[i];
-    for (int column = 0; cell; column++) {
-      char* tab = strchr(cell, '\t');
-      if (tab) *tab = 0;
-      if (column < 3) {
-        strip.setTextDatum(middle_left);
-        strip.drawString(cell, HOME_COLUMNS[column], STRIP_H / 2);
-      } else {
-        strip.setTextDatum(middle_right);
-        strip.drawString(cell, 314, STRIP_H / 2);
-      }
-      cell = tab ? tab + 1 : nullptr;
-    }
-    strip.pushSprite(0, 10 + i * STRIP_H);
+  for (uint8_t i = 0; i < RING_LIGHTS; i++) {
+    if (!first && ring[i] == shown[i]) continue;
+    shown[i] = ring[i];
+    const int at = ((RING_FIRST + RING_CLOCKWISE * (int)i) % RING_LIGHTS + RING_LIGHTS) % RING_LIGHTS;
+    panelLight((uint8_t)at, ring[i].r, ring[i].g, ring[i].b);
   }
   first = false;
 }
@@ -95,20 +74,9 @@ void setup() {
   cfg.internal_imu = false;
   M5.begin(cfg);
   M5.Display.setBrightness(BRIGHT);
-  M5.Display.fillScreen(TFT_BLACK);
-  strip.setColorDepth(16);
-  strip.createSprite(320, STRIP_H);
-  strip.setFont(&fonts::DejaVu18);
-  strip.setTextColor(TFT_WHITE);
+  drawBegin();
 
   panelThere = M5.In_I2C.scanID(PANEL, BUS_HZ);
-  if (panelThere) {
-    for (uint8_t i = 0; i < 12; i++) panelLight(i, 0, 0, 0);
-    // For bring-up: which light is 0, and which way do they run?
-    panelLight(0, 40, 0, 0);
-    panelLight(1, 0, 40, 0);
-    panelLight(2, 0, 0, 40);
-  }
 
   const bool ok = radioBegin();
   Serial.printf("\nRemote (M5Stack) %s, radio %s, knob panel %s\n", WiFi.macAddress().c_str(), ok ? "on" : "FAILED",
@@ -165,14 +133,34 @@ void loop() {
   Message m;
   while (model.nextOutgoing(now, m)) radioSend(m);
 
+  static RemoteView view;
+  model.view(now, view);
+
+  // The lights around the knob.
+  if (panelThere) {
+    Rgb ring[RING_LIGHTS];
+    remoteRing(view, now, ring);
+    ringShow(ring);
+  }
+
+  // A faint screen after a while without a turn or a press, and as long as
+  // the wands are set to dark.
   static uint8_t brightness = BRIGHT;
-  const uint8_t wanted = now - lastTouchMs >= IDLE_MS ? FAINT : BRIGHT;
+  const uint8_t wanted = now - lastTouchMs >= IDLE_MS || view.light == LIGHT_DARK ? FAINT : BRIGHT;
   if (wanted != brightness) M5.Display.setBrightness(brightness = wanted);
+
+  // The remote's own cell, as far as the board can tell (steps of 25).
+  static int ownCell = -1;
+  static uint32_t nextCell = 0;
+  if ((int32_t)(now - nextCell) >= 0) {
+    nextCell = now + 10000;
+    ownCell = (int)M5.Power.getBatteryLevel();
+  }
 
   static uint32_t nextDraw = 0;
   if ((int32_t)(now - nextDraw) >= 0) {
-    nextDraw = now + 100;
-    draw(now);
+    nextDraw = now + 50;
+    drawScreen(view, ownCell);
   }
 
   // The screen's text on the serial line too, every two seconds.
