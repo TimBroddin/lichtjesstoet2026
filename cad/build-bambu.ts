@@ -5,7 +5,7 @@
 //      bun cad/build-bambu.ts remote     print/remote-case-x1c.3mf, after
 //                                        bun cad/build-remote-case.ts: tray and lid on one plate
 //      bun cad/build-bambu.ts knob       print/knob-x1c.3mf, after bun cad/build-knob.ts:
-//                                        the main remote's knob and its socket tests
+//                                        the M5Stack remote's knob, and its socket tests on plate 2
 //      add --slice to also slice the plates as a check
 //
 // It needs Bambu Studio installed. Bambu Studio itself writes the project
@@ -58,9 +58,14 @@ const projects = {
   },
   knob: {
     file: "knob-x1c.3mf",
-    // The knob for the main remote's encoder panel, with a strip of four test
-    // sockets for the shaft. A white or clear filament lets the lights through.
-    plates: [{ name: "Knob and socket tests", parts: ["knob", "knob_socket_tests"] }],
+    // The knob for the M5Stack remote's encoder panel. A white or clear
+    // filament lets the lights through. Plate 2 is the strip of four test
+    // sockets for the shaft, only needed if the knob does not hold on another
+    // panel's shaft.
+    plates: [
+      { name: "Knob", parts: ["knob"] },
+      { name: "Socket tests", parts: ["knob_socket_tests"] },
+    ],
   },
 };
 const project = process.argv.includes("remote") ? projects.remote : process.argv.includes("knob") ? projects.knob : projects.wand;

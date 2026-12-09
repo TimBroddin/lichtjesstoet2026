@@ -1,5 +1,5 @@
-// Builds a replacement knob for the M5Stack FACES encoder panel (the main
-// remote), whose own knob is lost.
+// Builds a replacement knob for the M5Stack FACES encoder panel (the remote,
+// option 1), whose own knob is lost.
 // Run: bun cad/build-knob.ts
 // Writes cad/knob.json (the command script), cad/knob.sc and the print files
 // cad/print/knob.3mf and cad/print/knob_socket_tests.3mf.
@@ -36,10 +36,18 @@ const skirtBottom = 4; // clears the lights, also when pressed
 const hubD = 10;
 const hubBottom = r3(neckTop + pressTravel + 0.6); // clears the neck, also when pressed
 const grip = r3(shaftTop - hubBottom); // how much of the shaft is in the hub
+// Grooves down the outside, for a finger to turn it by. The first print was
+// smooth and slipped (Tim, 9 December). Each is a round cut 0.6 deep and about
+// 1.5 wide; they are shallower than the top edge's chamfer, so the top face
+// stays round.
+const grooves = 36;
+const grooveD = 1.6;
+const grooveDepth = 0.6;
 
-// How the hub holds the shaft. The shaft's shape is not known (round with a
-// flat, or with fine ridges), so the knob gets a round hole with three thin
-// ribs that work on both, and a strip of four test sockets is printed with it.
+// How the hub holds the shaft. The shaft's shape was not known (round with a
+// flat, or with fine ridges), so the knob has a round hole with three thin
+// ribs that work on both, and there is a strip of four test sockets. The
+// first print, with socket 1, fits (Tim, 9 December).
 type Socket = { boreD: number; ribD?: number; flat?: number };
 // ribD: the circle the three ribs leave free. flat: the D's size across the flat.
 const sockets: Socket[] = [
@@ -122,6 +130,17 @@ function knob(body: string, x: number, y: number, z0: number, topUp: boolean) {
   cyl("inside", r3(knobD - 2 * wall), skirtBottom - 0.1, shaftTop, cut(body));
   cyl("hub", hubD, hubBottom, shaftTop + 0.3, join(body));
   socket(body, knobSocket, x, y, z(hubBottom), z(shaftTop));
+  const rc = knobD / 2 + grooveD / 2 - grooveDepth;
+  for (let i = 0; i < grooves; i++) {
+    const a = ((i + 0.5) * 2 * Math.PI) / grooves;
+    add("solid.cylinder", {
+      diameter: grooveD,
+      height: r3(top - skirtBottom + 0.2),
+      base: [r3(x + rc * Math.cos(a)), r3(y + rc * Math.sin(a)), r3(Math.min(z(skirtBottom), z(top)) - 0.1)],
+      name: `${body} groove ${i + 1}`,
+      ...cut(body),
+    });
+  }
 }
 
 // A strip with the four sockets, mouths up, each marked with one to four
@@ -196,6 +215,7 @@ console.log(
     aboveShell: r3(top - openingDepth),
     intoOpening: r3(openingDepth - skirtBottom),
     aboveBoard: skirtBottom,
+    wallInGroove: r3(wall - grooveDepth),
     aboveLightsWhenPressed: r3(skirtBottom - pressTravel - lightH),
     grip,
     hubAboveNeckWhenPressed: r3(hubBottom - pressTravel - neckTop),

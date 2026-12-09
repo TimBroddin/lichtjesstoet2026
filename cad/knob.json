@@ -231,6 +231,618 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     17.538,
+     1.534,
+     3.9
+    ],
+    "name": "knob_in_place groove 1",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     17.005,
+     4.557,
+     3.9
+    ],
+    "name": "knob_in_place groove 2",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     15.956,
+     7.44,
+     3.9
+    ],
+    "name": "knob_in_place groove 3",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     14.421,
+     10.098,
+     3.9
+    ],
+    "name": "knob_in_place groove 4",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     12.449,
+     12.449,
+     3.9
+    ],
+    "name": "knob_in_place groove 5",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     10.098,
+     14.421,
+     3.9
+    ],
+    "name": "knob_in_place groove 6",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     7.44,
+     15.956,
+     3.9
+    ],
+    "name": "knob_in_place groove 7",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     4.557,
+     17.005,
+     3.9
+    ],
+    "name": "knob_in_place groove 8",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     1.534,
+     17.538,
+     3.9
+    ],
+    "name": "knob_in_place groove 9",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -1.534,
+     17.538,
+     3.9
+    ],
+    "name": "knob_in_place groove 10",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -4.557,
+     17.005,
+     3.9
+    ],
+    "name": "knob_in_place groove 11",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -7.44,
+     15.956,
+     3.9
+    ],
+    "name": "knob_in_place groove 12",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -10.098,
+     14.421,
+     3.9
+    ],
+    "name": "knob_in_place groove 13",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -12.449,
+     12.449,
+     3.9
+    ],
+    "name": "knob_in_place groove 14",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -14.421,
+     10.098,
+     3.9
+    ],
+    "name": "knob_in_place groove 15",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -15.956,
+     7.44,
+     3.9
+    ],
+    "name": "knob_in_place groove 16",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -17.005,
+     4.557,
+     3.9
+    ],
+    "name": "knob_in_place groove 17",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -17.538,
+     1.534,
+     3.9
+    ],
+    "name": "knob_in_place groove 18",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -17.538,
+     -1.534,
+     3.9
+    ],
+    "name": "knob_in_place groove 19",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -17.005,
+     -4.557,
+     3.9
+    ],
+    "name": "knob_in_place groove 20",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -15.956,
+     -7.44,
+     3.9
+    ],
+    "name": "knob_in_place groove 21",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -14.421,
+     -10.098,
+     3.9
+    ],
+    "name": "knob_in_place groove 22",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -12.449,
+     -12.449,
+     3.9
+    ],
+    "name": "knob_in_place groove 23",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -10.098,
+     -14.421,
+     3.9
+    ],
+    "name": "knob_in_place groove 24",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -7.44,
+     -15.956,
+     3.9
+    ],
+    "name": "knob_in_place groove 25",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -4.557,
+     -17.005,
+     3.9
+    ],
+    "name": "knob_in_place groove 26",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     -1.534,
+     -17.538,
+     3.9
+    ],
+    "name": "knob_in_place groove 27",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     1.534,
+     -17.538,
+     3.9
+    ],
+    "name": "knob_in_place groove 28",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     4.557,
+     -17.005,
+     3.9
+    ],
+    "name": "knob_in_place groove 29",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     7.44,
+     -15.956,
+     3.9
+    ],
+    "name": "knob_in_place groove 30",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     10.098,
+     -14.421,
+     3.9
+    ],
+    "name": "knob_in_place groove 31",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     12.449,
+     -12.449,
+     3.9
+    ],
+    "name": "knob_in_place groove 32",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     14.421,
+     -10.098,
+     3.9
+    ],
+    "name": "knob_in_place groove 33",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     15.956,
+     -7.44,
+     3.9
+    ],
+    "name": "knob_in_place groove 34",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     17.005,
+     -4.557,
+     3.9
+    ],
+    "name": "knob_in_place groove 35",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.6,
+    "height": 17.84,
+    "base": [
+     17.538,
+     -1.534,
+     3.9
+    ],
+    "name": "knob_in_place groove 36",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
    "command": "appearance.assign",
    "params": {
     "bodies": [
