@@ -1,0 +1,267 @@
+{
+ "commands": [
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 50,
+    "height": 7.38,
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "name": "ref shell",
+    "operation": "new",
+    "body_name": "panel_ref"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 35.71,
+    "height": 7.58,
+    "base": [
+     0,
+     0,
+     -0.1
+    ],
+    "name": "ref opening",
+    "operation": "cut",
+    "targets": [
+     "panel_ref"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 50,
+    "height": 1.6,
+    "base": [
+     0,
+     0,
+     -1.6
+    ],
+    "name": "ref board",
+    "operation": "join",
+    "targets": [
+     "panel_ref"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 7,
+    "height": 13.5,
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "name": "ref neck",
+    "operation": "join",
+    "targets": [
+     "panel_ref"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 5.91,
+    "height": 19.64,
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "name": "ref shaft",
+    "operation": "join",
+    "targets": [
+     "panel_ref"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 34.81,
+    "height": 17.64,
+    "base": [
+     0,
+     0,
+     4
+    ],
+    "name": "knob_in_place outside",
+    "operation": "new",
+    "body_name": "knob_in_place"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      17.405,
+      0,
+      21.64
+     ]
+    ],
+    "distance": 1,
+    "body": "knob_in_place",
+    "name": "knob_in_place top edge"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      17.405,
+      0,
+      4
+     ]
+    ],
+    "distance": 0.4,
+    "body": "knob_in_place",
+    "name": "knob_in_place bottom edge"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 31.61,
+    "height": 15.74,
+    "base": [
+     0,
+     0,
+     3.9
+    ],
+    "name": "knob_in_place inside",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10,
+    "height": 5.34,
+    "base": [
+     0,
+     0,
+     14.6
+    ],
+    "name": "knob_in_place hub",
+    "operation": "join",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.15,
+    "height": 5.14,
+    "base": [
+     0,
+     0,
+     14.5
+    ],
+    "name": "knob_in_place hole",
+    "operation": "cut",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     0,
+     3.425,
+     15.4
+    ],
+    "name": "knob_in_place rib 1",
+    "operation": "join",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -2.966,
+     -1.713,
+     15.4
+    ],
+    "name": "knob_in_place rib 2",
+    "operation": "join",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     2.966,
+     -1.713,
+     15.4
+    ],
+    "name": "knob_in_place rib 3",
+    "operation": "join",
+    "targets": [
+     "knob_in_place"
+    ]
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "knob_in_place"
+    ],
+    "color": "#f2f2ee"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "panel_ref"
+    ],
+    "color": "#9a9a9a"
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "summary": true
+   }
+  },
+  {
+   "command": "inspect.interference",
+   "params": {
+    "bodies": [
+     "knob_in_place",
+     "panel_ref"
+    ]
+   }
+  }
+ ]
+}

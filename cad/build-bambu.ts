@@ -4,6 +4,8 @@
 //                                        with the sled, cap and nut, plate 3 the handle
 //      bun cad/build-bambu.ts remote     print/remote-case-x1c.3mf, after
 //                                        bun cad/build-remote-case.ts: tray and lid on one plate
+//      bun cad/build-bambu.ts knob       print/knob-x1c.3mf, after bun cad/build-knob.ts:
+//                                        the main remote's knob and its socket tests
 //      add --slice to also slice the plates as a check
 //
 // It needs Bambu Studio installed. Bambu Studio itself writes the project
@@ -54,8 +56,14 @@ const projects = {
       { name: "Joystick caps", parts: ["joy_cap_1", "joy_cap_2", "joy_cap_3", "joy_cap_4"] },
     ],
   },
+  knob: {
+    file: "knob-x1c.3mf",
+    // The knob for the main remote's encoder panel, with a strip of four test
+    // sockets for the shaft. A white or clear filament lets the lights through.
+    plates: [{ name: "Knob and socket tests", parts: ["knob", "knob_socket_tests"] }],
+  },
 };
-const project = process.argv.includes("remote") ? projects.remote : projects.wand;
+const project = process.argv.includes("remote") ? projects.remote : process.argv.includes("knob") ? projects.knob : projects.wand;
 const plates = project.plates;
 const out = `${dir}/print/${project.file}`;
 

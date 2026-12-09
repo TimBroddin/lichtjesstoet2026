@@ -1,0 +1,641 @@
+{
+ "commands": [
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 34.81,
+    "height": 17.64,
+    "base": [
+     0,
+     60,
+     0
+    ],
+    "name": "knob outside",
+    "operation": "new",
+    "body_name": "knob"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      17.405,
+      60,
+      0
+     ]
+    ],
+    "distance": 1,
+    "body": "knob",
+    "name": "knob top edge"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      17.405,
+      60,
+      17.64
+     ]
+    ],
+    "distance": 0.4,
+    "body": "knob",
+    "name": "knob bottom edge"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 31.61,
+    "height": 15.74,
+    "base": [
+     0,
+     60,
+     2
+    ],
+    "name": "knob inside",
+    "operation": "cut",
+    "targets": [
+     "knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10,
+    "height": 5.34,
+    "base": [
+     0,
+     60,
+     1.7
+    ],
+    "name": "knob hub",
+    "operation": "join",
+    "targets": [
+     "knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.15,
+    "height": 5.14,
+    "base": [
+     0,
+     60,
+     2
+    ],
+    "name": "knob hole",
+    "operation": "cut",
+    "targets": [
+     "knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     0,
+     63.425,
+     2
+    ],
+    "name": "knob rib 1",
+    "operation": "join",
+    "targets": [
+     "knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -2.966,
+     58.288,
+     2
+    ],
+    "name": "knob rib 2",
+    "operation": "join",
+    "targets": [
+     "knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     2.966,
+     58.288,
+     2
+    ],
+    "name": "knob rib 3",
+    "operation": "join",
+    "targets": [
+     "knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 58,
+    "width": 16,
+    "height": 1.2,
+    "center": [
+     -1,
+     95,
+     0.6
+    ],
+    "name": "knob_socket_tests strip",
+    "operation": "new",
+    "body_name": "knob_socket_tests"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10,
+    "height": 5.34,
+    "base": [
+     -22,
+     95,
+     0.9
+    ],
+    "name": "knob_socket_tests hub 1",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.15,
+    "height": 5.14,
+    "base": [
+     -22,
+     95,
+     1.2
+    ],
+    "name": "knob_socket_tests hole",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -22,
+     98.425,
+     1.2
+    ],
+    "name": "knob_socket_tests rib 1",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -24.966,
+     93.288,
+     1.2
+    ],
+    "name": "knob_socket_tests rib 2",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -19.034,
+     93.288,
+     1.2
+    ],
+    "name": "knob_socket_tests rib 3",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     -25,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 1.1",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10,
+    "height": 5.34,
+    "base": [
+     -8,
+     95,
+     0.9
+    ],
+    "name": "knob_socket_tests hub 2",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.15,
+    "height": 5.14,
+    "base": [
+     -8,
+     95,
+     1.2
+    ],
+    "name": "knob_socket_tests hole",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -8,
+     98.325,
+     1.2
+    ],
+    "name": "knob_socket_tests rib 1",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -10.88,
+     93.338,
+     1.2
+    ],
+    "name": "knob_socket_tests rib 2",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1,
+    "height": 4.24,
+    "base": [
+     -5.12,
+     93.337,
+     1.2
+    ],
+    "name": "knob_socket_tests rib 3",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     -11,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 2.1",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     -9,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 2.2",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10,
+    "height": 5.34,
+    "base": [
+     6,
+     95,
+     0.9
+    ],
+    "name": "knob_socket_tests hub 3",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.2,
+    "height": 5.14,
+    "base": [
+     6,
+     95,
+     1.2
+    ],
+    "name": "knob_socket_tests hole",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.9,
+    "width": 5.2,
+    "height": 4.24,
+    "center": [
+     8.55,
+     95,
+     3.32
+    ],
+    "name": "knob_socket_tests flat",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     3,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 3.1",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     5,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 3.2",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     7,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 3.3",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 10,
+    "height": 5.34,
+    "base": [
+     20,
+     95,
+     0.9
+    ],
+    "name": "knob_socket_tests hub 4",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 6.05,
+    "height": 5.14,
+    "base": [
+     20,
+     95,
+     1.2
+    ],
+    "name": "knob_socket_tests hole",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": 1.9,
+    "width": 5.05,
+    "height": 4.24,
+    "center": [
+     22.475,
+     95,
+     3.32
+    ],
+    "name": "knob_socket_tests flat",
+    "operation": "join",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     17,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 4.1",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     19,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 4.2",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     21,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 4.3",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.2,
+    "height": 0.6,
+    "base": [
+     23,
+     88.4,
+     0.7
+    ],
+    "name": "knob_socket_tests mark 4.4",
+    "operation": "cut",
+    "targets": [
+     "knob_socket_tests"
+    ]
+   }
+  },
+  {
+   "command": "inspect.measure",
+   "params": {
+    "bodies": [
+     "knob",
+     "knob_socket_tests"
+    ],
+    "summary": true
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/knob.3mf",
+    "bodies": [
+     "knob"
+    ],
+    "quality": "fine"
+   }
+  },
+  {
+   "command": "file.export_3mf",
+   "params": {
+    "path": "/Volumes/External/Projects/lichtjesstoet2026/cad/print/knob_socket_tests.3mf",
+    "bodies": [
+     "knob_socket_tests"
+    ],
+    "quality": "fine"
+   }
+  }
+ ]
+}
